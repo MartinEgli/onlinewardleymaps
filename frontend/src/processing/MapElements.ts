@@ -1,9 +1,11 @@
+import type {ElementPaint} from '../types/base';
 import {EvolvedElementData, PipelineData, UnifiedComponent, UnifiedWardleyMap, createUnifiedComponent} from '../types/unified';
 import {getPipelineChildComponents} from '../types/unified/map';
 import {PSTElement} from '../types/map/pst';
 import {extractPSTElementsFromAttitudes} from '../utils/pstElementUtils';
 
 export class MapElements {
+    readonly elementPaint: readonly ElementPaint[];
     private allComponents: UnifiedComponent[];
     private pipelineChildComponents: UnifiedComponent[];
     private evolvedElements: EvolvedElementData[];
@@ -11,6 +13,7 @@ export class MapElements {
     private pstElements: PSTElement[];
 
     constructor(map: UnifiedWardleyMap) {
+        this.elementPaint = map.presentation?.elementPaint ?? [];
         this.allComponents = [...map.components, ...map.anchors, ...map.submaps, ...map.markets, ...map.ecosystems];
         this.pipelineChildComponents = getPipelineChildComponents(map);
         this.evolvedElements = map.evolved;

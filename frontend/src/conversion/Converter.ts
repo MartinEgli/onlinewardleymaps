@@ -1,3 +1,4 @@
+import {extractElementPaint} from '../presentation/elementPaint';
 import {IProvideFeatureSwitches, WardleyMap} from '../types/base';
 import AcceleratorExtractionStrategy from './AcceleratorExtractionStrategy';
 import AnchorExtractionStrategy from './AnchorExtractionStrategy';
@@ -21,7 +22,7 @@ export default class Converter {
     }
 
     parse(data: string) {
-        const t = this.stripComments(data);
+        const {mapText: t, paints, errors: paintErrors} = extractElementPaint(this.stripComments(data));
         const strategies = [
             new TitleExtractionStrategy(t),
             new XAxisLabelsExtractionStrategy(t),
@@ -70,6 +71,8 @@ export default class Converter {
             if (strategyResult.errors && strategyResult.errors.length > 0)
                 errorContainer.errors = errorContainer.errors.concat(strategyResult.errors);
         });
+        if (paints.length) wardleyMap.presentation.elementPaint = paints;
+        errorContainer.errors = errorContainer.errors.concat(paintErrors);
         return Object.assign(wardleyMap, errorContainer);
     }
 

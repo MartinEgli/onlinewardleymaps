@@ -82,7 +82,12 @@ export interface MapViewProps {
 export const MapView: React.FC<MapViewProps>;
 
 // Map structure
+export type ElementPaint =
+    | {kind: 'component'; name: string; fill?: string; stroke?: string}
+    | {kind: 'link'; start: string; end: string; stroke: string};
+
 export interface MapPresentationStyle {
+    elementPaint?: ElementPaint[];
     size?: {width: number; height: number};
     style?: string;
     annotations?: any[];
