@@ -13,6 +13,8 @@ module.exports = {
             exports: 'named',
             sourcemap: true,
             strict: false,
+            // styled-components CJS exposes an ES-module-shaped default export.
+            interop: id => id === 'styled-components' ? 'auto' : 'default',
         },
     ],
     plugins: [
@@ -65,6 +67,7 @@ module.exports = {
         'i18next',
         'react-i18next',
         'react-svg-pan-zoom',
+        'styled-components',
         'next',
         'next/router',
         'next/head',
