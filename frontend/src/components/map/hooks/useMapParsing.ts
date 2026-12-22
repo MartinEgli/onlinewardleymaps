@@ -57,6 +57,8 @@ export const useMapParsing = (props: UseMapParsingProps): UseMapParsingReturn =>
                 return MapStyles.Colour;
             case 'wardley':
                 return MapStyles.Wardley;
+            case 'presentation':
+                return MapStyles.Presentation;
             case 'dark':
                 return MapStyles.Dark;
             case 'handwritten':

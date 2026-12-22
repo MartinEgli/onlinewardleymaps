@@ -29,7 +29,7 @@ export interface ContextMenuProviderProps {
     onEditComponent?: (componentId: string) => void;
     onToggleInertia?: (componentId: string) => void;
     onEvolveComponent?: (componentId: string) => void;
-    onChangeMapStyle?: (style: 'plain' | 'wardley' | 'colour') => void;
+    onChangeMapStyle?: (style: 'plain' | 'wardley' | 'colour' | 'presentation') => void;
     onSetMapSize?: () => void;
     onEditEvolutionStages?: () => void;
     wardleyMap?: any; // For accessing component data

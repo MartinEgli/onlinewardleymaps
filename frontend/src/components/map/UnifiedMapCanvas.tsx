@@ -1,5 +1,6 @@
 import {MouseEvent, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {ReactSVGPanZoom, UncontrolledReactSVGPanZoom} from 'react-svg-pan-zoom';
+import {PRESENTATION_BACKGROUND} from '../../constants/mapstyles';
 import {MapElements} from '../../processing/MapElements';
 import {MapTitleManager} from '../../services/MapTitleManager';
 import {processLinks} from '../../utils/mapProcessing';
@@ -403,6 +404,7 @@ function UnifiedMapCanvas(props: UnifiedMapCanvasProps) {
         plain: 'white',
         handwritten: 'white',
         dark: '#353347',
+        presentation: PRESENTATION_BACKGROUND,
     };
 
     const svgBackground = mapStyleDefs.className === 'wardley' ? 'white' : fill[mapStyleDefs.className as keyof typeof fill] || 'white';
