@@ -1,3 +1,5 @@
+import {scanComments} from '../conversion/CommentScanner';
+import EvolveExtractionStrategy from '../conversion/EvolveExtractionStrategy';
 import {PSTElement} from '../types/map/pst';
 import {findPSTElementLine, parsePSTSyntax} from '../utils/pstMapTextMutation';
 
@@ -90,16 +92,38 @@ export class MapComponentDeleter {
     }
 
     public deleteEvolvedComponent(mapText: string, evolvedComponentName: string): ComponentDeletionResult {
-        const evolveLineIndex = this.findEvolveLineForEvolvedComponent(mapText, evolvedComponentName);
-
-        if (evolveLineIndex === -1) {
+        // Resolve against the same line-preserving scanner and strategy as the map parser.
+        const scanned = scanComments(mapText, true);
+        const parsed = new EvolveExtractionStrategy(scanned.mapText).apply();
+        // The legacy deletion API receives a display name; refuse any ambiguous target.
+        const matches = (parsed.evolved ?? []).filter(evolved => evolved.override === evolvedComponentName);
+        const evolveLineIndex = matches.length === 1 ? matches[0].line - 1 : -1;
+        const spans = scanned.sourceSpans?.[evolveLineIndex];
+        if (scanned.errors.length || parsed.errors.length || !Number.isInteger(evolveLineIndex) || !spans?.code.length) {
             throw new Error(`Evolved component "${evolvedComponentName}" not found in map text`);
         }
 
         const lines = mapText.split('\n');
         const evolveLine = lines[evolveLineIndex];
+        if (evolveLine === undefined) throw new Error('Evolved component source line not found');
 
-        const updatedMapText = this.removeComponentLine(mapText, evolveLineIndex);
+        let updatedMapText: string;
+        if (spans.hasComment) {
+            // Remove only non-whitespace live code ranges; preserve comments, surrounding
+            // whitespace, line endings and all other source lines byte-for-byte.
+            let retained = evolveLine;
+            for (const span of [...spans.code].reverse()) {
+                const raw = evolveLine.slice(span.start, span.end);
+                if (!raw.trim()) continue;
+                const start = span.start + raw.length - raw.trimStart().length;
+                const end = span.end - (raw.length - raw.trimEnd().length);
+                retained = retained.slice(0, start) + retained.slice(end);
+            }
+            lines[evolveLineIndex] = retained;
+            updatedMapText = lines.join('\n');
+        } else {
+            updatedMapText = this.removeComponentLine(mapText, evolveLineIndex);
+        }
 
         return {
             updatedMapText,
@@ -111,55 +135,6 @@ export class MapComponentDeleter {
                 name: evolvedComponentName,
             },
         };
-    }
-
-    private findEvolveLineForEvolvedComponent(mapText: string, evolvedComponentName: string): number {
-        const lines = mapText.split('\n');
-
-        for (let i = 0; i < lines.length; i++) {
-            const line = lines[i].trim();
-            if (!line.startsWith('evolve ')) continue;
-
-            const evolveContent = line.substring(7).trim();
-            const arrowIndex = evolveContent.indexOf('->');
-
-            if (arrowIndex === -1) continue;
-
-            const targetPart = evolveContent.substring(arrowIndex + 2).trim();
-            let evolvedName: string;
-
-            if (targetPart.startsWith('"')) {
-                // Extract quoted evolved name
-                const quotedMatch = targetPart.match(/^"((?:[^"\\]|\\.)*)"/);
-                if (quotedMatch) {
-                    evolvedName = quotedMatch[1].replace(/\\"/g, '"').replace(/\\n/g, '\n').replace(/\\\\/g, '\\');
-                } else {
-                    continue; // Malformed quoted name
-                }
-            } else {
-                // For unquoted evolved names, we need to handle multi-word names properly
-                // The evolved name continues until we hit a numeric value (maturity) or end of line
-                // Pattern: "ComponentName 0.62 label [16, 5]" -> ComponentName ends before the number
-                const unquotedMatch = targetPart.match(/^([^0-9]+?)(?:\s+[0-9]|\s*$)/);
-                if (unquotedMatch) {
-                    evolvedName = unquotedMatch[1].trim();
-                } else {
-                    // Fallback: just take everything up to first number or end
-                    const fallbackMatch = targetPart.match(/^(.*?)(?:\s+[0-9]|$)/);
-                    if (fallbackMatch) {
-                        evolvedName = fallbackMatch[1].trim();
-                    } else {
-                        continue; // No name found
-                    }
-                }
-            }
-
-            if (evolvedName === evolvedComponentName) {
-                return i;
-            }
-        }
-
-        return -1;
     }
 
     private identifyComponent(mapText: string, componentId: string, _expectedType?: string): ComponentIdentification {

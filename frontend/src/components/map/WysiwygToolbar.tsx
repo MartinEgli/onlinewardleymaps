@@ -295,7 +295,8 @@ export const WysiwygToolbar: React.FC<WysiwygToolbarProps> = memo(
                             componentName = evolvedInfo.evolvedName;
                             console.log('WysiwygToolbar: Found evolved component name:', evolvedInfo.evolvedName);
                         } else {
-                            console.warn('WysiwygToolbar: Could not find evolved component name, using componentIdStr as fallback');
+                            console.warn('WysiwygToolbar: Selected evolved component could not be identified uniquely');
+                            return;
                         }
                     }
 
