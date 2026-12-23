@@ -6,7 +6,10 @@ export interface LinkDeletionIdentity {
     end: string;
     flow?: boolean;
     flowValue?: string;
-    /** Zero-based source line, if available. An unambiguous exact match is the fallback. */
+    future?: boolean;
+    past?: boolean;
+    context?: string;
+    /** Zero-based source line; only callers that omit it may use a unique-match fallback. */
     line?: number;
 }
 
@@ -27,16 +30,32 @@ function getLinkPatterns(identity: LinkDeletionIdentity): RegExp[] {
     const complete = (body: string) => new RegExp('^(\\s*' + body + ')([ \\t]*)(?:;(.*))?$');
     const direct = (arrow: string) => start + '\\s*' + arrow + '\\s*' + end;
 
+    const markerMatches = (future: boolean, past: boolean) =>
+        (identity.future === undefined || identity.future === future) &&
+        (identity.past === undefined || identity.past === past);
+    const patterns: RegExp[] = [];
+    const add = (body: string, future = false, past = false) => {
+        if (markerMatches(future, past)) patterns.push(complete(body));
+    };
+
     if (!identity.flow) {
-        return [complete(direct('->')), complete(direct('<->')), complete(end + '\\s*<->\\s*' + start)];
-    }
-
-    if (identity.flowValue !== undefined && identity.flowValue !== '') {
+        add(direct('->'));
+        add(direct('<->'));
+        add(end + '\\s*<->\\s*' + start);
+    } else if (identity.flowValue !== undefined && identity.flowValue !== '') {
         const value = escapeRegExp(identity.flowValue);
-        return [complete(direct("\\+'" + value + "'(?:<>|>|<)")), complete(direct('->\\s*>') + '\\s*:\\s*' + value)];
+        add(direct("\\+'" + value + "'>"), true);
+        add(direct("\\+'" + value + "'<"), false, true);
+        add(direct("\\+'" + value + "'<>"), true, true);
+        add(direct('->\\s*>') + '\\s*:\\s*' + value);
+    } else {
+        // Preserve the existing parser's marker-to-flag mapping.
+        add(direct('\\+>'));
+        add(direct('\\+<'), true);
+        add(direct('\\+<>'), false, true);
+        add(direct('->\\s*>'));
     }
-
-    return [complete(direct('(?:\\+<>|\\+>|\\+<|->\\s*>)'))];
+    return patterns;
 }
 
 export interface ExactLinkSource {
@@ -50,7 +69,7 @@ export interface ExactLinkSource {
 }
 
 /** Resolve the declaration against physical source lines, not a substring or an approximate endpoint. */
-export function findExactLinkSource(mapText: string, identity: LinkDeletionIdentity, allowStaleUniqueFallback: boolean): ExactLinkSource | undefined {
+export function findExactLinkSource(mapText: string, identity: LinkDeletionIdentity): ExactLinkSource | undefined {
     if (typeof identity.start !== 'string' || typeof identity.end !== 'string' || !identity.start.trim() || !identity.end.trim())
         return undefined;
     const lines = mapText.split('\n');
@@ -64,7 +83,7 @@ export function findExactLinkSource(mapText: string, identity: LinkDeletionIdent
         if (patterns.some(pattern => pattern.test(withoutCR(cleanedLines[index])))) candidates.push(index);
     }
     const selected = identity.line !== undefined && candidates.includes(identity.line) ? identity.line
-        : (identity.line === undefined || allowStaleUniqueFallback) && candidates.length === 1 ? candidates[0] : -1;
+        : identity.line === undefined && candidates.length === 1 ? candidates[0] : -1;
     if (selected === -1) return undefined;
 
     const raw = withoutCR(lines[selected]);
@@ -78,6 +97,10 @@ export function findExactLinkSource(mapText: string, identity: LinkDeletionIdent
     }
     const match = patterns.map(pattern => pattern.exec(cleaned)).find(value => value !== null);
     if (!match) return undefined;
+    // Parsed/UI selections carry context even when its original value was absent.
+    // Legacy callers that omit context entirely have no context snapshot.
+    if (Object.prototype.hasOwnProperty.call(identity, 'context') &&
+        (match[3] ?? '').trim() !== (identity.context ?? '').trim()) return undefined;
     return {
         index: selected, declaration: match[1], beforeContext: match[2], context: match[3], lineComment,
         indentation: raw.match(/^[ \t]*/)?.[0] ?? '', lineEnding: lines[selected].endsWith('\r') ? '\r' : '',
@@ -86,7 +109,7 @@ export function findExactLinkSource(mapText: string, identity: LinkDeletionIdent
 
 /** Remove exactly the selected dependency, leaving any attached line comment intact. */
 export function deleteExactLink(mapText: string, identity: LinkDeletionIdentity): string {
-    const match = findExactLinkSource(mapText, identity, true);
+    const match = findExactLinkSource(mapText, identity);
     if (!match) return mapText;
     const lines = mapText.split('\n');
     if (match.lineComment) {

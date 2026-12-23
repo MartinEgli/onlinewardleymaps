@@ -48,9 +48,10 @@ describe.each([
         expect(createDeleter().deleteLink(source, {start: 'A', end: 'B', line: 99})).toBe(source);
     });
 
-    test('a stale line index may still resolve an unambiguous exact link', () => {
+    test('a stale explicit line cannot delete a replacement even if unique', () => {
         const source = 'title Shop\nA->B\nC->D';
-        expect(createDeleter().deleteLink(source, {start: 'A', end: 'B', line: 99})).toBe('title Shop\nC->D');
+        expect(createDeleter().deleteLink(source, {start: 'A', end: 'B', line: 99})).toBe(source);
+        expect(createDeleter().deleteLink(source, {start: 'A', end: 'B'})).toBe('title Shop\nC->D');
     });
 
     test('supports quoted and escaped component names while preserving untouched CRLF text', () => {

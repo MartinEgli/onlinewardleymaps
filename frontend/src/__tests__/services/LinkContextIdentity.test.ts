@@ -65,6 +65,17 @@ describe('exact link context source identity (#52)', () => {
         }
     });
 
+    test.each([
+        ['A->B', 'A->B; added'],
+        ['A->B; before', 'A->B; after'],
+        ["A+'Orders'>B", "A+'Orders'<B"],
+        ["A+'Orders'>B", "A+'Orders'<>B"],
+    ])('does not mutate externally changed context or marker: %s', (oldSource, source) => {
+        const selection = parse(oldSource).links[0];
+        expect(updateLinkContextText(source, selection, 'new').mapText).toBe(source);
+        expect(new LinkDeleter().deleteLink(source, selection)).toBe(source);
+    });
+
     test('preserves exact quoted declarations, and refuses mutation of unknown syntax', () => {
         const source = '  "Service [A]" -> "Payment"; original\r\nC->D';
         const changed = updateLinkContextText(source, {start: 'Service [A]', end: 'Payment', flow: false, line: 0, context: 'original'}, 'reviewed');

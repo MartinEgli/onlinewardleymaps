@@ -19,9 +19,9 @@ interface ModernComponentLinkProps {
     scaleFactor: number;
     mapText?: string;
     mutateMapText?: (newText: string) => void;
-    onLinkClick?: (linkInfo: {start: string; end: string; flow?: boolean; flowValue?: string; line: number}) => void;
+    onLinkClick?: (linkInfo: FlowLink & {line: number}) => void;
     onLinkContextMenu?: (
-        linkInfo: {start: string; end: string; flow?: boolean; flowValue?: string; line: number},
+        linkInfo: FlowLink & {line: number},
         event: React.MouseEvent,
     ) => void;
     isLinkSelected?: (linkId: string) => boolean;
@@ -88,6 +88,9 @@ const ComponentLink: React.FC<ModernComponentLinkProps> = ({
                 end: endElement.name,
                 flow: isFlow,
                 flowValue: link.flowValue,
+                future: link.future,
+                past: link.past,
+                context: link.context,
                 line: link.line ?? -1,
             });
         }
@@ -102,6 +105,9 @@ const ComponentLink: React.FC<ModernComponentLinkProps> = ({
                     end: endElement.name,
                     flow: isFlow,
                     flowValue: link.flowValue,
+                    future: link.future,
+                    past: link.past,
+                    context: link.context,
                     line: link.line ?? -1,
                 },
                 event,

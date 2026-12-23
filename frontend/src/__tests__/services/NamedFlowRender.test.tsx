@@ -12,15 +12,17 @@ import UnifiedMapCanvas from '../../components/map/UnifiedMapCanvas';
 import {UnifiedConverter} from '../../conversion/UnifiedConverter';
 import type {MapTheme} from '../../types/map/styles';
 
+import * as mapProcessing from '../../utils/mapProcessing';
 import {LinkDeleter} from '../../services/LinkDeleter';
 
 const flags = {...featureSwitches, showMapToolbar: false, showToggleFullscreen: false, showMiniMap: false};
 const dims = {width: 800, height: 600};
 const noop = () => {};
 const parser = new UnifiedConverter(flags);
-function renderMap(mapText: string, theme: MapTheme) {
+function renderMap(mapText: string, theme: MapTheme, unknownLine = false) {
     const map = parser.parse(mapText);
     expect(map.errors).toEqual([]);
+    if (unknownLine) map.links[0].line = undefined;
     const snapshot = JSON.stringify(map);
     const markup = renderToStaticMarkup(
         <FeatureSwitchesProvider value={flags}>
@@ -45,6 +47,12 @@ function renderMap(mapText: string, theme: MapTheme) {
 describe('named flow parser-to-render round trip (#52, #37)', () => {
     beforeEach(() => jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null));
     afterEach(() => jest.restoreAllMocks());
+
+    it('keeps unknown source identity distinct from physical line zero through the canvas', () => {
+        const spy = jest.spyOn(mapProcessing, 'processLinks');
+        renderMap('component A [0.8,0.2]\ncomponent B [0.4,0.7]\nA->B', Plain, true);
+        expect(spy.mock.calls[0][0][0].line).toBe(-1);
+    });
 
     it.each([Plain, Presentation])('preserves only the declared flows and exact selected source in $className', theme => {
         const lines = [
