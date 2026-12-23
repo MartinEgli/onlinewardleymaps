@@ -487,8 +487,8 @@ function UnifiedMapCanvas(props: UnifiedMapCanvasProps) {
             )}
             <UncontrolledReactSVGPanZoom
                 ref={Viewer}
-                SVGBackground={svgBackground}
-                background="white"
+                SVGBackground={mapStyleDefs.exportBackground ? 'none' : svgBackground}
+                background={mapStyleDefs.exportBackground ? 'none' : 'white'}
                 tool={tool}
                 width={mapCanvasDimensions.width || window.innerWidth - 100} // Use larger fallback width
                 height={mapCanvasDimensions.height || window.innerHeight - 200} // Use larger fallback height
@@ -547,7 +547,9 @@ function UnifiedMapCanvas(props: UnifiedMapCanvasProps) {
                         y="-45"
                         width={mapDimensions.width + 105}
                         height={mapDimensions.height + 137}
-                        fill="transparent"
+                        id={mapStyleDefs.exportBackground ? 'exportBackground' : undefined}
+                        fill={mapStyleDefs.exportBackground?.fill ?? 'transparent'}
+                        fillOpacity={mapStyleDefs.exportBackground?.opacity}
                         onContextMenu={e => {
                             if (props.onCanvasContextMenu) {
                                 e.preventDefault();

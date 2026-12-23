@@ -5,6 +5,7 @@ import {PSTBounds, PSTCoordinates, PSTElement, ResizeHandle} from '../../types/m
 import {MapTheme} from '../../types/map/styles';
 import {UnifiedComponent} from '../../types/unified';
 import {ElementGrouping} from './components/ElementGrouping';
+import {ElementPaintLegend} from './ElementPaintLegend';
 
 interface ModernUnifiedMapContentProps {
     mapAttitudes: any[];
@@ -72,7 +73,12 @@ interface ModernUnifiedMapContentProps {
 }
 
 const UnifiedMapContent: React.FC<ModernUnifiedMapContentProps> = React.memo(props => {
-    return <ElementGrouping {...props} />;
+    return (
+        <>
+            <ElementPaintLegend paints={props.mapElements.elementPaint} />
+            <ElementGrouping {...props} />
+        </>
+    );
 });
 
 UnifiedMapContent.displayName = 'UnifiedMapContent';

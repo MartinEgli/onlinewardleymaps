@@ -119,3 +119,8 @@ If you find [obsidian-wardley-maps](https://github.com/damonsk/obsidian-wardley-
 Follow on X (Twitter) [@MapsAsCode](https://x.com/mapsascode) for updates and announcements!
 
 Your support helps maintain and improve this plugin as well as OnlineWardleyMaps and vscode-wardley-maps. Every contribution is appreciated. Thank you for your support!
+
+
+## Optional element paint
+
+See [element paint syntax, precedence, and accessible textual legend](frontend/docs/element-paint.md) for component and dependency colour overrides.
