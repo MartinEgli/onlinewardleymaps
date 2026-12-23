@@ -8,7 +8,7 @@
  */
 
 export interface MapProperties {
-    style?: 'plain' | 'wardley' | 'colour';
+    style?: 'plain' | 'wardley' | 'colour' | 'color' | 'handwritten' | 'dark' | 'presentation';
     size?: {width: number; height: number};
     evolution?: {stage1: string; stage2: string; stage3: string; stage4: string};
     showEvolutionAxis?: boolean;
@@ -24,7 +24,7 @@ export interface MapPropertiesUpdateResult {
 
 export class MapPropertiesManager {
     private static readonly DSL_PATTERNS = {
-        style: /^style\s+(plain|wardley|colour)\s*$/m,
+        style: /^style\s+(plain|wardley|colour|color|handwritten|dark|presentation)\s*$/m,
         size: /^size\s+\[(\d+),\s*(\d+)\]\s*$/m,
         evolution: /^evolution(?:\s+--hide)?(?:\s+.*)?\s*$/m,
         valuechain: /^valuechain(?:\s+--hide(?:\s+.*)?)?\s*$/m,
@@ -46,7 +46,7 @@ export class MapPropertiesManager {
         // Parse style
         const styleMatch = mapText.match(this.DSL_PATTERNS.style);
         if (styleMatch) {
-            properties.style = styleMatch[1] as 'plain' | 'wardley' | 'colour';
+            properties.style = styleMatch[1] as 'plain' | 'wardley' | 'colour' | 'color' | 'handwritten' | 'dark' | 'presentation';
         }
 
         // Parse size
@@ -81,7 +81,7 @@ export class MapPropertiesManager {
     /**
      * Get current map style from map text
      */
-    static getCurrentStyle(mapText: string): 'plain' | 'wardley' | 'colour' | null {
+    static getCurrentStyle(mapText: string): 'plain' | 'wardley' | 'colour' | 'color' | 'handwritten' | 'dark' | 'presentation' | null {
         const properties = this.parseMapProperties(mapText);
         return properties.style || null;
     }
@@ -141,7 +141,7 @@ export class MapPropertiesManager {
     /**
      * Update map style in map text
      */
-    static updateMapStyle(mapText: string, style: 'plain' | 'wardley' | 'colour'): MapPropertiesUpdateResult {
+    static updateMapStyle(mapText: string, style: 'plain' | 'wardley' | 'colour' | 'color' | 'handwritten' | 'dark' | 'presentation'): MapPropertiesUpdateResult {
         const styleDSL = this.generateStyleDSL(style);
         return this.updateOrAddProperty(mapText, 'style', styleDSL);
     }
@@ -188,7 +188,7 @@ export class MapPropertiesManager {
     /**
      * Generate DSL syntax for map style
      */
-    static generateStyleDSL(style: 'plain' | 'wardley' | 'colour'): string {
+    static generateStyleDSL(style: 'plain' | 'wardley' | 'colour' | 'color' | 'handwritten' | 'dark' | 'presentation'): string {
         return `style ${style}`;
     }
 

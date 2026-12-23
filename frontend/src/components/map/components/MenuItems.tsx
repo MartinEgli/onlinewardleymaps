@@ -189,6 +189,13 @@ export const useMenuItems = ({
                     disabled: false,
                 });
 
+                items.push({
+                    id: 'style-presentation',
+                    label: currentStyle === 'presentation' ? 'V Presentation' : 'Presentation',
+                    action: () => menuActions.handleChangeMapStyle('presentation', hideContextMenu),
+                    disabled: false,
+                });
+
                 // Separator (visual only)
                 items.push({
                     id: 'separator-1',

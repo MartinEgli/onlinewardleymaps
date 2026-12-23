@@ -119,11 +119,15 @@ export interface UnifiedWardleyMap {
 // Constants and styles
 export const MapStyles: {
     plain: string;
-    Plain: string;
+    Plain: any;
     colour: string;
-    Colour: string;
-    Wardley: string;
-    Handwritten: string;
+    Colour: any;
+    Wardley: any;
+    Handwritten: any;
+    Dark: any;
+    Presentation: any;
+    withTypography: (theme: any, options: TypographyOptions) => any;
+    [key: string]: any;
 };
 
 export const Defaults: {
@@ -184,7 +188,11 @@ export function useLegacyMapState(): any;
 export const FeatureSwitchesProvider: React.FC<any>;
 
 export const MapElements: any;
-export const MapStyles: any;
+export interface TypographyOptions {
+    fontFamily?: string;
+    fontSize?: number;
+    fontWeight?: string;
+}
 export const UnifiedConverter: {
     parse(mapText: string): UnifiedWardleyMap;
 };

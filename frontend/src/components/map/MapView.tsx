@@ -1,6 +1,7 @@
 import React, {LegacyRef, useCallback, useMemo, useState} from 'react';
 import {TOOL_NONE} from 'react-svg-pan-zoom';
 import {EvolutionStages, MapCanvasDimensions, MapDimensions, Offsets} from '../../constants/defaults';
+import {PRESENTATION_BACKGROUND} from '../../constants/mapstyles';
 import {PST_SUB_ITEMS} from '../../constants/toolbarItems';
 import {MapPropertiesManager} from '../../services/MapPropertiesManager';
 import {MapAnnotationsPosition} from '../../types/base';
@@ -97,7 +98,7 @@ const MapViewComponent: React.FunctionComponent<ModernMapViewRefactoredProps> = 
 
     // Canvas context menu handlers
     const handleChangeMapStyle = useCallback(
-        (style: 'plain' | 'wardley' | 'colour') => {
+        (style: 'plain' | 'wardley' | 'colour' | 'presentation') => {
             try {
                 const result = MapPropertiesManager.updateMapStyle(props.mapText, style);
                 mutateMapText(result.updatedMapText, 'editor-text', `Changed map style to ${style}`);
@@ -428,6 +429,7 @@ const getContainerStyle = (mapStyleDefs: MapTheme): React.CSSProperties => {
         plain: 'none',
         handwritten: 'none',
         dark: '#353347',
+        presentation: PRESENTATION_BACKGROUND,
     };
 
     return {

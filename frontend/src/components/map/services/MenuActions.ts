@@ -13,7 +13,7 @@ interface MenuActionsConfig {
     onEditComponent?: (componentId: string) => void;
     onToggleInertia?: (componentId: string) => void;
     onEvolveComponent?: (componentId: string) => void;
-    onChangeMapStyle?: (style: 'plain' | 'wardley' | 'colour') => void;
+    onChangeMapStyle?: (style: 'plain' | 'wardley' | 'colour' | 'presentation') => void;
     onSetMapSize?: () => void;
     onEditEvolutionStages?: () => void;
 }
@@ -212,7 +212,7 @@ export class MenuActions {
         hideContextMenu();
     };
 
-    handleChangeMapStyle = (style: 'plain' | 'wardley' | 'colour', hideContextMenu: () => void) => {
+    handleChangeMapStyle = (style: 'plain' | 'wardley' | 'colour' | 'presentation', hideContextMenu: () => void) => {
         if (!this.config.onChangeMapStyle) {
             console.warn('onChangeMapStyle handler not provided');
             hideContextMenu();

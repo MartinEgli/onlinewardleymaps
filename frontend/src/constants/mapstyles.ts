@@ -1,5 +1,7 @@
 export * from '../types/map/styles';
 import {MapTheme} from '../types/map/styles';
+export {withTypography} from '../presentation/typography';
+export type {TypographyOptions} from '../presentation/typography';
 
 const mergeIntoDefault = (style: MapTheme) => Object.assign({}, Plain, style);
 
@@ -467,3 +469,49 @@ export const Colour = mergeIntoDefault({
         },
     },
 });
+
+export const PRESENTATION_BACKGROUND = '#f7f9fc';
+
+/** A print-friendly, high-contrast presentation theme; coordinates are unchanged. */
+export const Presentation: MapTheme = {
+    ...Plain,
+    className: 'presentation',
+    containerBackground: PRESENTATION_BACKGROUND,
+    fontFamily: 'Segoe UI, Arial, sans-serif',
+    fontSize: '14px',
+    stroke: '#334155',
+    pipelineArrowStroke: '#334155',
+    evolutionSeparationStroke: '#94a3b8',
+    mapGridTextColor: '#1e293b',
+    strokeDasharray: '3,4',
+    anchor: {...Plain.anchor, fontSize: '15px'},
+    component: {
+        ...Plain.component,
+        fill: '#ffffff',
+        stroke: '#1e40af',
+        evolved: '#b91c1c',
+        evolvedTextColor: '#991b1b',
+        textColor: '#0f172a',
+        strokeWidth: 2,
+        radius: 6,
+        fontSize: '14px',
+    },
+    submap: {
+        ...Plain.submap,
+        textColor: '#0f172a',
+        stroke: '#1e40af',
+        fill: '#1e40af',
+        evolved: '#b91c1c',
+        evolvedTextColor: '#991b1b',
+    },
+    link: {
+        ...Plain.link,
+        stroke: '#475569',
+        strokeWidth: 1.5,
+        evolvedStroke: '#b91c1c',
+        evolvedStrokeWidth: 1.5,
+        flowText: '#075985',
+    },
+    annotation: {...Plain.annotation, stroke: '#64748b', text: '#0f172a', boxStroke: '#64748b', boxFill: '#ffffff', boxTextColour: '#0f172a'},
+    note: {...Plain.note, textColor: '#334155', evolvedTextColor: '#991b1b', fontSize: '13px'},
+};

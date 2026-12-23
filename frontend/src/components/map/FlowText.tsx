@@ -24,6 +24,7 @@ const FlowText: React.FC<ModernFlowTextProps> = ({mapStyleDefs, startElement, en
 
     const theme: TextTheme = {
         fontWeight: mapStyleDefs.component.fontWeight,
+        fontSize: mapStyleDefs.typography?.fontSize,
         evolvedTextColor: mapStyleDefs.component.evolvedTextColor,
         textColor: mapStyleDefs.component.textColor,
     };

@@ -16,9 +16,10 @@ const MapEvolution: React.FunctionComponent<MapEvolutionProps> = ({mapDimensions
     return (
         <g
             id="Evolution"
-            fontFamily='"Helvetica Neue",Helvetica,Arial,sans-serif'
-            fontSize="13px"
+            fontFamily={mapStyleDefs.typography?.fontFamily ?? '"Helvetica Neue",Helvetica,Arial,sans-serif'}
+            fontSize={mapStyleDefs.typography?.fontSize ?? "13px"}
             fontStyle="italic"
+            fontWeight={mapStyleDefs.typography?.fontWeight}
             transform={'translate(0,' + mapDimensions.height + ')'}>
             <line
                 x1="0"
@@ -38,8 +39,8 @@ const MapEvolution: React.FunctionComponent<MapEvolutionProps> = ({mapDimensions
                         y={-mapDimensions.height + 15}
                         textAnchor="start"
                         fontStyle="normal"
-                        fontSize="11px"
-                        fontWeight="bold">
+                        fontSize={mapStyleDefs.typography?.fontSize ?? '11px'}
+                        fontWeight={mapStyleDefs.typography?.fontWeight ?? "bold"}>
                         Uncharted
                     </text>
 
@@ -49,8 +50,8 @@ const MapEvolution: React.FunctionComponent<MapEvolutionProps> = ({mapDimensions
                         y={-mapDimensions.height + 15}
                         textAnchor="end"
                         fontStyle="normal"
-                        fontSize="11px"
-                        fontWeight="bold">
+                        fontSize={mapStyleDefs.typography?.fontSize ?? '11px'}
+                        fontWeight={mapStyleDefs.typography?.fontWeight ?? "bold"}>
                         Industrialised
                     </text>
                 </>
@@ -85,7 +86,7 @@ const MapEvolution: React.FunctionComponent<MapEvolutionProps> = ({mapDimensions
                 x={mapDimensions.width}
                 y="1.8em"
                 textAnchor="end"
-                fontWeight="bold"
+                fontWeight={mapStyleDefs.typography?.fontWeight ?? "bold"}
                 fontStyle="normal">
                 Evolution
             </text>

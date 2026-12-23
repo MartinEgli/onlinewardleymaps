@@ -1,5 +1,6 @@
 import React from 'react';
 import {MapDimensions} from '../../../constants/defaults';
+import {PRESENTATION_BACKGROUND} from '../../../constants/mapstyles';
 import {DefaultThemes} from './Fill';
 
 const fill: DefaultThemes = {
@@ -8,6 +9,7 @@ const fill: DefaultThemes = {
     plain: 'none',
     handwritten: 'none',
     dark: '#353347',
+    presentation: PRESENTATION_BACKGROUND,
 };
 
 export interface MapBackgroundProps {

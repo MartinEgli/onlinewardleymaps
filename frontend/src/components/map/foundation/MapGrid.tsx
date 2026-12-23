@@ -21,8 +21,8 @@ export const MapGrid: React.FunctionComponent<MaoGridProps> = ({
         <g
             id="valueChain"
             transform={'translate(0,' + mapDimensions.height + ') rotate(270)'}
-            fontFamily='"Helvetica Neue",Helvetica,Arial,sans-serif'
-            fontSize="13px">
+            fontFamily={mapStyleDefs.typography?.fontFamily ?? '"Helvetica Neue",Helvetica,Arial,sans-serif'}
+            fontSize={mapStyleDefs.typography?.fontSize ?? "13px"}>
             {showValueChainAxis && (
                 <>
                     <line
@@ -34,7 +34,7 @@ export const MapGrid: React.FunctionComponent<MaoGridProps> = ({
                         strokeWidth={mapStyleDefs.strokeWidth}
                         strokeDasharray={mapStyleDefs.strokeDasharray}
                     />
-                    <text fill={mapStyleDefs.mapGridTextColor} x={mapDimensions.height - 2} y="-0.4em" textAnchor="end" fontWeight="bold">
+                    <text fill={mapStyleDefs.mapGridTextColor} x={mapDimensions.height - 2} y="-0.4em" textAnchor="end" fontWeight={mapStyleDefs.typography?.fontWeight ?? "bold"}>
                         Value Chain
                     </text>
                 </>
