@@ -78,17 +78,9 @@ export const validateRectangle = (start: Position, end: Position, minSize = 0.05
 };
 
 export const generateUniqueComponentName = (baseName: string, existingNames: string[], maxAttempts = 100): string => {
-    let componentName = baseName;
-    let counter = 1;
-
-    while (existingNames.includes(componentName) && counter < maxAttempts) {
-        componentName = `${baseName} ${counter}`;
-        counter++;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const candidate = attempt === 0 ? baseName : `${baseName} ${attempt}`;
+        if (!existingNames.includes(candidate)) return candidate;
     }
-
-    if (counter >= maxAttempts) {
-        throw new Error('Could not generate unique component name');
-    }
-
-    return componentName;
+    throw new Error('Could not generate unique component name');
 };
