@@ -51,7 +51,7 @@ describe('named flow parser-to-render round trip (#52, #37)', () => {
     it('keeps unknown source identity distinct from physical line zero through the canvas', () => {
         const spy = jest.spyOn(mapProcessing, 'processLinks');
         renderMap('component A [0.8,0.2]\ncomponent B [0.4,0.7]\nA->B', Plain, true);
-        expect(spy.mock.calls[0][0][0].line).toBe(-1);
+        expect(spy.mock.calls[0][0][0]).toMatchObject({line: -1});
     });
 
     it.each([Plain, Presentation])('preserves only the declared flows and exact selected source in $className', theme => {
