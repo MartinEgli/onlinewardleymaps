@@ -30,6 +30,8 @@ Supported forms:
 
 Each colour is a three- or six-digit hexadecimal RGB literal. Named colours, alpha/opacity, CSS expressions, `url(...)`, link fill, and arbitrary symbol or line-width changes are not part of this grammar. Component fields can each appear once per directive; use separate directives for later overrides. The paint name grammar accepts ordinary characters and the escaped sequences `\"` (literal quote), `\\` (literal backslash), and `\n` (line break). Use literal square brackets inside the quoted paint name, for example `paint component "Service [A]" fill #abc`.
 
+Malformed explicit directives report a parse diagnostic instead of silently creating dependencies, including unquoted names with a paint-like field, such as `paint link A->B stroke #123`. Legacy dependency names beginning with `paint link` or `paint component` are unchanged unless the unquoted line also expresses a paint field followed by a colour-like value (`#...` or `url(...)`). Quote an entire dependency endpoint if its literal name includes such a field/value suffix. Quoted endpoint names, named flow labels and semicolon dependency contexts are not interpreted as paint fields.
+
 ## Precedence and scope
 
 - The selected theme supplies defaults. Explicit component fill and stroke override their matching theme fields **independently**; the last directive for the same exact name and field wins. A later stroke does not reset a previous fill.
