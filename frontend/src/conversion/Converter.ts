@@ -1,9 +1,10 @@
 import {extractElementPaint} from '../presentation/elementPaint';
-import {IProvideFeatureSwitches, WardleyMap} from '../types/base';
+import {IProvideFeatureSwitches, MapParseError, WardleyMap} from '../types/base';
 import AcceleratorExtractionStrategy from './AcceleratorExtractionStrategy';
 import AnchorExtractionStrategy from './AnchorExtractionStrategy';
 import AnnotationExtractionStrategy from './AnnotationExtractionStrategy';
 import AttitudeExtractionStrategy from './AttitudeExtractionStrategy';
+import {scanComments} from './CommentScanner';
 import ComponentExtractionStrategy from './ComponentExtractionStrategy';
 import EvolveExtractionStrategy from './EvolveExtractionStrategy';
 import LinksExtractionStrategy from './LinksExtractionStrategy';
@@ -22,7 +23,8 @@ export default class Converter {
     }
 
     parse(data: string) {
-        const {mapText: t, paints, errors: paintErrors} = extractElementPaint(this.stripComments(data));
+        const {mapText, errors: commentErrors} = scanComments(data);
+        const {mapText: t, paints, errors: paintErrors} = extractElementPaint(mapText);
         const strategies = [
             new TitleExtractionStrategy(t),
             new XAxisLabelsExtractionStrategy(t),
@@ -39,7 +41,7 @@ export default class Converter {
             new AttitudeExtractionStrategy(t),
             new AcceleratorExtractionStrategy(t),
         ];
-        const errorContainer = {errors: []};
+        const errorContainer: {errors: MapParseError[]} = {errors: []};
 
         const nullPresentation = {
             style: '',
@@ -72,37 +74,11 @@ export default class Converter {
                 errorContainer.errors = errorContainer.errors.concat(strategyResult.errors);
         });
         if (paints.length) wardleyMap.presentation.elementPaint = paints;
-        errorContainer.errors = errorContainer.errors.concat(paintErrors);
+        errorContainer.errors = errorContainer.errors.concat(paintErrors, commentErrors);
         return Object.assign(wardleyMap, errorContainer);
     }
 
-    stripComments(data: string) {
-        const doubleSlashRemoved = data.split('\n').map(line => {
-            if (line.trim().indexOf('url') === 0) {
-                return line;
-            }
-            return line.split('//')[0];
-        });
-
-        const lines = doubleSlashRemoved;
-        const linesToKeep = [];
-        let open = false;
-
-        for (let i = 0; i < lines.length; i++) {
-            const currentLine = lines[i];
-            if (currentLine.indexOf('/*') > -1) {
-                open = true;
-                linesToKeep.push(currentLine.split('/*')[0].trim());
-            } else if (open) {
-                if (currentLine.indexOf('*/') > -1) {
-                    open = false;
-                    linesToKeep.push(currentLine.split('*/')[1].trim());
-                }
-            } else if (open === false) {
-                linesToKeep.push(currentLine);
-            }
-        }
-
-        return linesToKeep.join('\n');
+    stripComments(data: string): string {
+        return scanComments(data).mapText;
     }
 }
