@@ -7,11 +7,14 @@ import {UnifiedComponent} from '../../../types/unified';
 import {getMapElementsDecorated} from '../../../utils/mapProcessing';
 import AcceleratorSymbol from '../../symbols/AcceleratorSymbol';
 import ComponentSymbol from '../../symbols/ComponentSymbol';
+import ComponentTextSymbol from '../../symbols/ComponentTextSymbol';
+import {useComponentSelection} from '../../ComponentSelectionContext';
 import EcosystemSymbol from '../../symbols/EcosystemSymbol';
 import MarketSymbol from '../../symbols/MarketSymbol';
 import PipelineComponentSymbol from '../../symbols/PipelineComponentSymbol';
 import SubMapSymbol from '../../symbols/SubMapSymbol';
 import Anchor from '../Anchor';
+import {useContextMenu} from '../ContextMenuProvider';
 import MapAccelerator from '../MapAccelerator';
 import MapComponent from '../MapComponent';
 import MethodElement from '../MethodElement';
@@ -28,6 +31,7 @@ interface ComponentRendererProps {
     // Event handlers
     setHighlightLine: React.Dispatch<React.SetStateAction<number>>;
     clicked: (data: {el: any; e: MouseEvent<Element> | null}) => void;
+    onReadOnlyInteraction?: () => void;
     launchUrl?: (url: string) => void;
 
     // Feature flags
@@ -54,7 +58,19 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = React.memo(({
     enableAccelerators,
     mapAccelerators,
     selectedToolbarItem,
+    onReadOnlyInteraction,
 }) => {
+    const {clearSelection} = useComponentSelection();
+    const {hideContextMenu} = useContextMenu();
+    const suppressReadOnlyInteraction = (event: React.MouseEvent<SVGGElement>) => {
+        event.preventDefault();
+        event.stopPropagation();
+        // Stopping propagation also prevents the menu's document-level outside-click listener.
+        hideContextMenu();
+        clearSelection();
+        onReadOnlyInteraction?.();
+    };
+
     const setHighlightLineDispatch = (value: any) => {
         if (typeof value === 'function') {
             setHighlightLine(value(0));
@@ -186,6 +202,47 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = React.memo(({
 
                         const highlightRadius = getHighlightRadius(el);
                         const symbolStyle = componentPaint(mapStyleDefs.component, mapElements.elementPaint ?? [], el.name);
+
+                        if (el.readOnlyPipelineFuture) {
+                            // Do not mount MapComponent/ComponentText: both edit evolve statements by
+                            // display name, which is ambiguous for distinct pipeline future nodes.
+                            const rawName = el.override || el.name;
+                            const name = rawName.startsWith('"') && rawName.endsWith('"')
+                                ? rawName.slice(1, -1).replace(/\\"/g, '"').replace(/\\n/g, '\n').replace(/\\\\/g, '\\')
+                                : rawName;
+                            const description = 'Read-only pipeline future: ' + name + '. Edit its evolve statement in the map source.';
+                            return (
+                                <g
+                                    key={el.id}
+                                    id={el.id}
+                                    data-testid={`map-component-${el.id}`}
+                                    data-read-only="true"
+                                    role="img"
+                                    aria-label={description}
+                                    transform={`translate(${posX},${posY})`}
+                                    style={{cursor: 'default'}}
+                                    onMouseDown={suppressReadOnlyInteraction}
+                                    onMouseUp={suppressReadOnlyInteraction}
+                                    onClick={suppressReadOnlyInteraction}
+                                    onDoubleClickCapture={suppressReadOnlyInteraction}
+                                    onContextMenu={suppressReadOnlyInteraction}>
+                                    <title>{description}</title>
+                                    <ComponentSymbol id={`element_circle_${el.id}`} styles={symbolStyle} component={el} />
+                                    <g transform={`translate(${el.label?.x || 0},${el.label?.y || 0})`}>
+                                        <ComponentTextSymbol
+                                            id={`${el.id}-text`}
+                                            text={name}
+                                            textTheme={{
+                                                fontSize: mapStyleDefs.component.fontSize || '14px',
+                                                fontWeight: mapStyleDefs.typography?.fontWeight ?? 'normal',
+                                                evolvedTextColor: mapStyleDefs.component.evolvedTextColor,
+                                                textColor: mapStyleDefs.component.evolvedTextColor,
+                                            }}
+                                        />
+                                    </g>
+                                </g>
+                            );
+                        }
 
                         return (
                             <React.Fragment key={i}>

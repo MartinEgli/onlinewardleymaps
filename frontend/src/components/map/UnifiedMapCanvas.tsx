@@ -589,6 +589,7 @@ function UnifiedMapCanvas(props: UnifiedMapCanvasProps) {
                             enableNewPipelines={true}
                             setHighlightLine={setHighlightLine}
                             clicked={clicked}
+                            onReadOnlyInteraction={() => onComponentClick?.(null)}
                             enableAccelerators={enableAccelerators}
                             mapAccelerators={mapAccelerators}
                             mapNotes={wardleyMap.notes}
