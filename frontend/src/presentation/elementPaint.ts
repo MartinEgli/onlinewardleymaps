@@ -18,13 +18,25 @@ function parseComponentFields(fields: string[]): {fill?: string; stroke?: string
     return result;
 }
 
+/** An unquoted paint field with a colour-like value expresses directive intent.
+ * Plain dependency names can begin with "paint link" or "paint component"; their
+ * quoted endpoints, named flow labels and semicolon contexts are not directives.
+ */
+function hasExplicitPaintIntent(text: string): boolean {
+    if (/^paint\s+(component|link)(?:\s+"|\s*$)/.test(text)) return true;
+    if (!/^paint\s+(component|link)\s+/.test(text)) return false;
+    const unquoted = text.replace(/"(?:\\.|[^"\\])*"|\+'(?:\\.|[^'\\])*'/g, ' ');
+    const beforeContext = unquoted.split(';', 1)[0];
+    return /\s(?:fill|stroke)\s+(?:#|url\s*\()/i.test(beforeContext);
+}
+
 /** Removes only explicit paint lines from semantic parsing; line offsets remain intact. */
 export function extractElementPaint(data: string): {mapText: string; paints: ElementPaint[]; errors: MapParseError[]} {
     const paints: ElementPaint[] = [];
     const errors: MapParseError[] = [];
     const lines = data.split('\n').map((line, index) => {
         const text = line.trim();
-        if (!/^paint\s+(component|link)(?:\s+"|\s*$)/.test(text)) return line;
+        if (!hasExplicitPaintIntent(text)) return line;
         const component = text.match(componentPattern);
         const link = text.match(linkPattern);
         if (component) {
