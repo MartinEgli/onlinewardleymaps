@@ -98,7 +98,6 @@ export const useComponentOperations = ({
     const handleDeleteLink = useCallback(
         (linkInfo: {start: string; end: string; flow?: boolean; flowValue?: string; line: number}) => {
             console.log('useComponentOperations: handleDeleteLink called', {
-                linkInfo,
                 hasMapText: !!mapText,
                 mapTextLength: mapText?.length,
             });

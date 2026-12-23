@@ -180,13 +180,6 @@ export class MenuActions {
     };
 
     handleDeleteLink = (currentElement: MapElement | string | number | null, hideContextMenu: () => void) => {
-        console.log('MenuActions: handleDeleteLink called', {
-            currentElement,
-            elementType: typeof currentElement,
-            isValidElement: currentElement && typeof currentElement === 'object' && currentElement.type === 'link',
-            hasOnDeleteLink: !!this.config.onDeleteLink,
-            linkData: currentElement && typeof currentElement === 'object' ? currentElement.linkData : null,
-        });
 
         if (!currentElement || typeof currentElement !== 'object' || currentElement.type !== 'link') {
             console.warn('Cannot delete link: invalid element type');
@@ -196,7 +189,6 @@ export class MenuActions {
 
         try {
             if (this.config.onDeleteLink && currentElement.linkData) {
-                console.log('MenuActions: calling onDeleteLink with:', currentElement.linkData);
                 this.config.onDeleteLink(currentElement.linkData);
                 console.log('MenuActions: onDeleteLink completed');
             } else {
