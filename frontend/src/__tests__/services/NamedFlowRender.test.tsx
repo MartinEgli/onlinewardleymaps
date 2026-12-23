@@ -14,6 +14,10 @@ import type {MapTheme} from '../../types/map/styles';
 
 import * as mapProcessing from '../../utils/mapProcessing';
 import {LinkDeleter} from '../../services/LinkDeleter';
+import {MapComponentDeleter} from '../../services/MapComponentDeleter';
+import {MapElements} from '../../processing/MapElements';
+import {findEvolvedComponentInfo} from '../../utils/evolvedComponentUtils';
+import {updateLinkContextText} from '../../utils/linkTextUpdate';
 
 const flags = {...featureSwitches, showMapToolbar: false, showToggleFullscreen: false, showMiniMap: false};
 const dims = {width: 800, height: 600};
@@ -84,5 +88,61 @@ describe('named flow parser-to-render round trip (#52, #37)', () => {
         expect(final.map.links).toEqual(initial.map.links.slice(0, -1));
         expect(final.document.querySelectorAll('[id^="modern_link_"]')).toHaveLength(2);
         expect([...final.document.querySelectorAll('[id^="flow_text_symbol_"]')].map(node => node.textContent)).toEqual(['Orders']);
+    });
+});
+
+describe('lossless source mutation from parser to SVG', () => {
+    beforeEach(() => jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null));
+    afterEach(() => jest.restoreAllMocks());
+
+    it.each([Plain, Presentation])('keeps comments and unrelated semantics across link edit, link delete and evolution delete in $className', theme => {
+        const lines = [
+            '/* header one */ title Synthetic source review /* header two */',
+            'component A [0.8,0.2]',
+            '/* ignored',
+            "A+'Hidden'>B",
+            '*/component B [0.4,0.7]',
+            'component "Literal // /* text */" [0.3,0.8]',
+            'url Reference [https://example.invalid/a/*/b?q=//] // preserve URL',
+            'A->B; ordinary',
+            "A+'Orders'>B; first",
+            "A+'Orders'>B; selected // retain link note",
+            'evolve A->Alpha 0.6',
+            '/* preserve evolution prefix */ evolve B /* middle */->Beta 0.9 /* suffix */',
+        ];
+        const source = lines.join('\r\n');
+        const initial = renderMap(source, theme);
+        const initialLinks = initial.map.links;
+        expect(initialLinks.map(link => link.line)).toEqual([7, 8, 9]);
+        expect(initial.map.urls).toEqual([expect.objectContaining({url: 'https://example.invalid/a/*/b?q=//'})]);
+        expect(initial.map.components.map(c => c.name)).toContain('Literal // /* text */');
+        expect(initial.map.evolved).toHaveLength(2);
+        const edited = updateLinkContextText(source, initialLinks[2], 'reviewed');
+        expect(edited.result.success).toBe(true);
+        const expectedEdit = [...lines];
+        expectedEdit[9] = "A+'Orders'>B; reviewed // retain link note";
+        expect(edited.mapText).toBe(expectedEdit.join('\r\n'));
+        const editedMap = renderMap(edited.mapText, theme);
+        expect(editedMap.map.links).toEqual([initialLinks[0], initialLinks[1], {...initialLinks[2], context: 'reviewed'}]);
+        const deletedLink = new LinkDeleter().deleteLink(edited.mapText, editedMap.map.links[2]);
+        const expectedDelete = [...expectedEdit];
+        expectedDelete[9] = '// retain link note';
+        expect(deletedLink).toBe(expectedDelete.join('\r\n'));
+        const linkDeletedMap = renderMap(deletedLink, theme);
+        const selectedEvolution = new MapElements(linkDeletedMap.map).getEvolvedComponents().find(c => c.name === 'B');
+        expect(selectedEvolution).toBeDefined();
+        const info = findEvolvedComponentInfo(deletedLink, String(selectedEvolution?.id));
+        expect(info).toEqual({found: true, sourceName: 'B', evolvedName: 'Beta'});
+        const finalSource = new MapComponentDeleter().deleteEvolvedComponent(deletedLink, info.evolvedName).updatedMapText;
+        expectedDelete[11] = '/* preserve evolution prefix */  /* middle */ /* suffix */';
+        expect(finalSource).toBe(expectedDelete.join('\r\n'));
+        const final = renderMap(finalSource, theme);
+        expect(final.map.components).toEqual(initial.map.components);
+        expect(final.map.urls).toEqual(initial.map.urls);
+        expect(final.map.links).toEqual(initialLinks.slice(0, 2));
+        expect(final.map.evolved).toEqual(initial.map.evolved.filter(e => e.name !== 'B'));
+        expect(final.document.querySelectorAll('[id^="modern_link_"]')).toHaveLength(2);
+        expect([...final.document.querySelectorAll('[id^="flow_text_symbol_"]')].map(node => node.textContent)).toEqual(['Orders']);
+        expect(final.document.querySelector('svg')).not.toBeNull();
     });
 });
