@@ -21,6 +21,7 @@ export class MapElements {
         this.pstElements = extractPSTElementsFromAttitudes(map.attitudes);
 
         this.markEvolvingComponents();
+        this.markEvolvingPipelineChildren(map);
         this.markPipelineComponents();
         this.integratePSTElements();
     }
@@ -101,6 +102,36 @@ export class MapElements {
         });
     }
 
+    private markEvolvingPipelineChildren(map: UnifiedWardleyMap): void {
+        if (!this.evolvedElements.length || !this.pipelineChildComponents.length) return;
+        // A member is rendered by its pipeline, not as a second static component.
+        // Only project an explicitly named, unique member of a visible pipeline.
+        const visibleMemberIds = new Set(
+            getPipelineChildComponents({...map, pipelines: map.pipelines.filter(pipeline => !pipeline.hidden)}).map(
+                component => component.id,
+            ),
+        );
+        const ordinaryNames = new Set(this.allComponents.map(component => component.name));
+        const memberNameCounts = new Map<string, number>();
+        for (const component of this.pipelineChildComponents) {
+            memberNameCounts.set(component.name, (memberNameCounts.get(component.name) ?? 0) + 1);
+        }
+
+        this.pipelineChildComponents = this.pipelineChildComponents.map(component => {
+            if (!visibleMemberIds.has(component.id) || ordinaryNames.has(component.name) || memberNameCounts.get(component.name) !== 1) {
+                return component;
+            }
+            const evolved = this.evolvedElements.find(candidate => candidate.name === component.name);
+            if (!evolved) return component;
+            return {
+                ...component,
+                evolving: true,
+                evolveMaturity: evolved.maturity,
+                override: evolved.override,
+            };
+        });
+    }
+
     private markPipelineComponents(): void {
         this.allComponents = this.allComponents.map(component => {
             const isPipelineComponent = this.pipelines.some(pipeline => pipeline.name === component.name);
@@ -161,10 +192,11 @@ export class MapElements {
     }
 
     getEvolvingComponents(): UnifiedComponent[] {
-        return this.allComponents.filter(c => c.evolving && c.type !== 'pst');
+        return [...this.allComponents, ...this.pipelineChildComponents].filter(c => c.evolving && c.type !== 'pst');
     }
 
     getEvolvedComponents(): UnifiedComponent[] {
+        const pipelineMemberIds = new Set(this.pipelineChildComponents.map(component => component.id));
         return this.getEvolvingComponents().map(component => {
             const evolvedData = this.evolvedElements.find(e => e.name === component.name);
             if (!evolvedData) {
@@ -175,7 +207,8 @@ export class MapElements {
             const increaseLabelSpacing = Math.max(evolvedData.increaseLabelSpacing || 0, component.increaseLabelSpacing || 0, 2);
 
             let label = evolvedData.label || component.label || {x: 0, y: 0};
-            if ((!label.x || Math.abs(label.x) <= 10) && evolvedData.override) {
+            const isPipelineMember = pipelineMemberIds.has(component.id);
+            if (!isPipelineMember && (!label.x || Math.abs(label.x) <= 10) && evolvedData.override) {
                 label = {
                     ...label,
                     x: 16,
@@ -188,6 +221,9 @@ export class MapElements {
                 maturity: evolvedData.maturity,
                 evolving: false,
                 evolved: true,
+                // Pipeline children use circular symbols, including the projected future.
+                pipeline: isPipelineMember ? false : component.pipeline,
+                ...(isPipelineMember ? {readOnlyPipelineFuture: true as const} : {}),
                 label: label,
                 override: evolvedData.override || component.override,
                 line: evolvedData.line || component.line,
@@ -207,11 +243,11 @@ export class MapElements {
     }
 
     getNeitherEvolvedNorEvolvingComponents(): UnifiedComponent[] {
-        return [...this.allComponents.filter(c => !c.evolving && !c.evolved && c.type !== 'pst'), ...this.pipelineChildComponents];
+        return [...this.allComponents, ...this.pipelineChildComponents].filter(c => !c.evolving && !c.evolved && c.type !== 'pst');
     }
 
     getNonEvolvingComponents(): UnifiedComponent[] {
-        return [...this.allComponents.filter(c => !c.evolving && c.type !== 'pst'), ...this.pipelineChildComponents];
+        return [...this.allComponents, ...this.pipelineChildComponents].filter(c => !c.evolving && c.type !== 'pst');
     }
 
     getNonEvolvedComponents(): UnifiedComponent[] {
@@ -219,7 +255,7 @@ export class MapElements {
     }
 
     getEitherEvolvedOrEvolvingComponents(): UnifiedComponent[] {
-        return this.allComponents.filter(c => (c.evolving || c.evolved) && c.type !== 'pst');
+        return [...this.allComponents, ...this.pipelineChildComponents].filter(c => (c.evolving || c.evolved) && c.type !== 'pst');
     }
 
     getMergedComponents(): UnifiedComponent[] {

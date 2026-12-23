@@ -28,6 +28,7 @@ interface ModernUnifiedMapContentProps {
     enableNewPipelines: boolean;
     setHighlightLine: React.Dispatch<React.SetStateAction<number>>;
     clicked: (data: {el: any; e: MouseEvent<Element> | null}) => void;
+    onReadOnlyInteraction?: () => void;
     enableAccelerators: boolean;
     mapAccelerators: UnifiedComponent[];
     mapNotes: any[];

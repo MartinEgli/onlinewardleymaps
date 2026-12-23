@@ -56,6 +56,8 @@ export interface UrlElement {
 export interface UnifiedComponent extends BaseMapElement, LabelableElement, EvolvableElement, DecoratedElement, UrlElement {
     type: string;
     pipeline?: boolean;
+    /** A derived pipeline future is visual-only until source-identity editing is supported. */
+    readOnlyPipelineFuture?: true;
     // PST-specific properties (optional, only present for PST components)
     pstType?: string;
     pstCoordinates?: {

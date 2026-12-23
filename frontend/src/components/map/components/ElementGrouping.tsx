@@ -31,6 +31,7 @@ interface ElementGroupingProps {
     enableNewPipelines: boolean;
     setHighlightLine: React.Dispatch<React.SetStateAction<number>>;
     clicked: (data: {el: any; e: MouseEvent<Element> | null}) => void;
+    onReadOnlyInteraction?: () => void;
     enableAccelerators: boolean;
     mapAccelerators: UnifiedComponent[];
     mapNotes: any[];
@@ -150,6 +151,7 @@ export const ElementGrouping: React.FC<ElementGroupingProps> = React.memo(props 
                 scaleFactor={props.scaleFactor}
                 setHighlightLine={props.setHighlightLine}
                 clicked={props.clicked}
+                onReadOnlyInteraction={props.onReadOnlyInteraction}
                 launchUrl={props.launchUrl}
                 enableAccelerators={props.enableAccelerators}
                 mapAccelerators={props.mapAccelerators}
