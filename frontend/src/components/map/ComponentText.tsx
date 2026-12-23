@@ -673,7 +673,7 @@ const ComponentText: React.FC<ModernComponentTextProps> = ({
                 text={getDisplayText()}
                 textTheme={{
                     fontSize: fontSize,
-                    fontWeight: 'normal',
+                    fontWeight: mapStyleDefs?.typography?.fontWeight ?? 'normal',
                     evolvedTextColor: textFill,
                     textColor: textFill,
                 }}

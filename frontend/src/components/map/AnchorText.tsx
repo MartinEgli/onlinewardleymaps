@@ -189,7 +189,7 @@ const AnchorText: React.FC<AnchorTextProps> = ({anchor, cx, cy, mapText, mutateM
             evolved={false}
             textTheme={{
                 fontSize: fontSize,
-                fontWeight: 'normal',
+                fontWeight: mapStyleDefs?.typography?.fontWeight ?? 'normal',
                 textColor: textFill,
                 evolvedTextColor: textFill, // Anchors don't evolve, so use same color
             }}

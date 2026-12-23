@@ -65,7 +65,14 @@ export interface MapMethodsTheme {
 }
 
 // Main Theme Interface
+export interface MapTypography {
+    fontFamily?: string;
+    fontSize?: string;
+    fontWeight?: string;
+}
+
 export interface MapTheme {
+    typography?: MapTypography;
     className?: string;
     containerBackground?: string;
     fontFamily?: string;
