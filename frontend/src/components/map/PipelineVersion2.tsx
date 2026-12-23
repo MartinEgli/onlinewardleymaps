@@ -205,7 +205,7 @@ function PipelineVersion2(props: ModernPipelineVersion2Props): React.JSX.Element
             : positionCalc.maturityToX(0, props.mapDimensions.width);
     const y = positionCalc.visibilityToY(props.pipeline.visibility, props.mapDimensions.height);
 
-    if (isNaN(x1) || isNaN(x2) || isNaN(y) || x1 === x2) {
+    if (isNaN(x1) || isNaN(x2) || isNaN(y)) {
         return <></>;
     }
 
