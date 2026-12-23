@@ -4,8 +4,10 @@ import {
     IProvideBaseElement,
     IProvideBaseStrategyRunnerConfig,
     IProvideDecoratorsConfig,
+    MapParseError,
 } from '../types/base';
 import ParseError from './ParseError';
+import {scanPipelineBlocks, PipelineBlockScan} from './PipelineBlockScanner';
 
 export default class PipelineStrategyRunner implements IParseStrategy {
     data: string;
@@ -14,12 +16,15 @@ export default class PipelineStrategyRunner implements IParseStrategy {
     containerName: string;
     config: IProvideBaseStrategyRunnerConfig;
     decorators: ((baseElement: IProvideBaseElement, element: string, config: IProvideDecoratorsConfig) => void)[];
+    private readonly structure: PipelineBlockScan;
+    private readonly structuralErrors: MapParseError[];
     childDecorators: ((baseElement: IProvideBaseElement, element: string, config: IProvideDecoratorsConfig) => void)[];
     constructor(
         data: string,
         config: IProvideBaseStrategyRunnerConfig,
         decorators: Array<(baseElement: IProvideBaseElement, element: string, config: IProvideDecoratorsConfig) => void>,
         childDecorators: Array<(baseElement: IProvideBaseElement, element: string, config: IProvideDecoratorsConfig) => void>,
+        scan?: PipelineBlockScan,
     ) {
         this.data = data;
         this.keyword = config.keyword;
@@ -28,16 +33,18 @@ export default class PipelineStrategyRunner implements IParseStrategy {
         this.config = config;
         this.decorators = decorators !== null && decorators !== undefined ? decorators : [];
         this.childDecorators = childDecorators;
+        this.structure = scan ?? scanPipelineBlocks(data);
+        this.structuralErrors = scan ? [] : this.structure.errors;
     }
 
     apply() {
         const lines = this.data.split('\n');
         const elementsToReturn = [];
-        const errors: Array<ParseError> = [];
+        const errors: MapParseError[] = [...this.structuralErrors];
         for (let i = 0; i < lines.length; i++) {
             try {
                 const element = lines[i];
-                if (element.trim().indexOf(`${this.keyword} `) === 0) {
+                if (element.trim().indexOf(`${this.keyword} `) === 0 && !this.structure.invalidHeaders.has(i)) {
                     const baseElement: IPipelineComponent = Object.assign(
                         {
                             id: 1 + i,
@@ -54,55 +61,23 @@ export default class PipelineStrategyRunner implements IParseStrategy {
                             config: this.config,
                         }),
                     );
-                    // do some funky stuff to see if there are any immediate pipeline components.  Cancel and return if we hit a pipeline.
-                    const scanForPipelineComponents = (
-                        allLines: string | any[],
-                        startingIndex: number,
-                        elementToMutate: {components: any[]},
-                        decorators: any[],
-                    ) => {
-                        const childComponents = [];
-                        let hasPassedOpeningContainer = false;
-
-                        for (let j = 1 + startingIndex; j < allLines.length; j++) {
-                            const currentLine = allLines[j].trim();
-
-                            if (currentLine.indexOf('{') > -1 && !hasPassedOpeningContainer) {
-                                hasPassedOpeningContainer = true;
-                            }
-
-                            if (currentLine.indexOf(`${this.keyword} `) === 0 && !hasPassedOpeningContainer) {
-                                break;
-                            }
-
-                            if (hasPassedOpeningContainer && currentLine.indexOf('}') > -1) {
-                                break; // We hit a new pipeline or the closing bracket, stop extracting
-                            }
-
-                            if (hasPassedOpeningContainer && currentLine.indexOf(`${this.childKeyword} `) === 0) {
-                                const pipelineComponent = Object.assign(
-                                    {
-                                        id: 1 + startingIndex + '-' + j,
-                                        line: 1 + j,
-                                    },
-                                    this.config.defaultAttributes,
-                                );
-
-                                decorators.forEach(decorator => {
-                                    decorator(pipelineComponent, currentLine, {
-                                        keyword: this.childKeyword,
-                                    });
-                                });
-
-                                childComponents.push(pipelineComponent);
-                            }
+                    const block = this.structure.blocks.get(i);
+                    if (block) {
+                        for (let j = block.open + 1; j < block.close; j++) {
+                            const currentLine = lines[j].trim();
+                            if (!currentLine.startsWith(`${this.childKeyword} `)) continue;
+                            // Legacy runner represents member IDs as header-line/child-index strings.
+                            const pipelineComponent: any = Object.assign(
+                                {id: 1 + i + '-' + j, line: 1 + j},
+                                this.config.defaultAttributes,
+                            );
+                            this.childDecorators.forEach(decorator => decorator(pipelineComponent, currentLine, {
+                                keyword: this.childKeyword,
+                                containerName: this.containerName,
+                            }));
+                            baseElement.components.push(pipelineComponent);
                         }
-
-                        elementToMutate.components = childComponents;
-                    };
-
-                    scanForPipelineComponents(lines, i, baseElement, this.childDecorators);
-
+                    }
                     if (baseElement.components.length > 0) {
                         // now, find the most left and most right child components, overwrite the pipeline maturities.
                         let mostLeft = 1;

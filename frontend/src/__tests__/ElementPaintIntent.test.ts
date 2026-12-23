@@ -43,15 +43,17 @@ describe('malformed element paint intent is not a dependency (#17)', () => {
     });
 
     test.each([
-        'paint link A->"B stroke #123"',
-        'paint link A->B; stroke #123',
-        "paint link A+'stroke #123'>B",
-        '"paint link A"->B stroke #123',
-    ])('keeps quoted names, flow labels and dependency context: %s', line => {
+        ['paint link A->"B stroke #123"', 'B stroke #123'],
+        ['paint link A->B; stroke #123', 'B'],
+        ["paint link A+'stroke #123'>B", 'B'],
+        ['"paint link A"->B stroke #123', 'B stroke #123'],
+    ])('keeps quoted names, flow labels and dependency context: %s', (line,end) => {
         expect(extractElementPaint(line).mapText).toBe(line);
         expect(extractElementPaint(line).errors).toEqual([]);
-        expect(parse(line).errors).toEqual([]);
-        expect(parse(line).links.length).toBeGreaterThan(0);
+        const mapText = 'component paint link A [0.8,0.2]\ncomponent '+end+' [0.4,0.6]\n'+line;
+        expect(parse(mapText).errors).toEqual([]);
+        expect(parse(mapText).links).toHaveLength(1);
+        expect(parse(mapText).links[0]).toMatchObject({start:'paint link A',end});
     });
 
     test('valid quoted paint syntax remains separate from semantic links', () => {

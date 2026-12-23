@@ -1,5 +1,6 @@
 import merge from 'lodash.merge';
 import {ComponentLabel, IProvideBaseElement, IProvideDecoratorsConfig} from '../types/base';
+import {findCoordinateSpan, extractLabelOffset} from '../conversion/CoordinateValidation';
 import * as Defaults from './defaults';
 import {validateAndRecoverComponentName} from '../utils/componentNameValidation';
 import {safeParseComponentName, ParsingContext} from '../utils/errorHandling';
@@ -125,9 +126,9 @@ export const setPipelineMaturity = (
 ): void => {
     let pipelineHidden = true;
     const pieplinePos = {maturity1: 0.2, maturity2: 0.8};
-    const findPos = element.split('[');
-    if (element.indexOf('[') > -1 && element.indexOf(']') > -1 && findPos.length > 1 && findPos[1].indexOf(']') > -1) {
-        const extractedPos = findPos[1].split(']')[0].split(',');
+    const span = findCoordinateSpan(element);
+    if (span?.end !== undefined) {
+        const extractedPos = span.content.split(',');
         pieplinePos.maturity1 = parseFloat(extractedPos[0].trim());
         pieplinePos.maturity2 = parseFloat(extractedPos[1].trim());
         pipelineHidden = false;
@@ -141,9 +142,9 @@ export const setPipelineMaturity = (
 
 export const setPipelineComponentMaturity = (baseElement: IProvideBaseElement & {maturity?: number}, element: string): void => {
     const pieplinePos = {maturity: 0.2};
-    const findPos = element.split('[');
-    if (element.indexOf('[') > -1 && element.indexOf(']') > -1 && findPos.length > 1 && findPos[1].indexOf(']') > -1) {
-        const extractedPos = findPos[1].split(']')[0];
+    const span = findCoordinateSpan(element);
+    if (span?.end !== undefined) {
+        const extractedPos = span.content;
         pieplinePos.maturity = parseFloat(extractedPos.trim());
     }
     Object.assign(baseElement, {maturity: pieplinePos.maturity});
@@ -153,8 +154,9 @@ export const extractLocation = (
     input: string,
     defaultValue: {visibility: number; maturity: number},
 ): {visibility: number; maturity: number} => {
-    if (input.indexOf('[') > -1 && input.indexOf(']') > -1) {
-        const loc = input.split('[')[1].trim().split(']')[0].replace(/\s/g, '').split(',');
+    const span = findCoordinateSpan(input);
+    if (span?.end !== undefined) {
+        const loc = span.content.split(',').map(token => token.trim());
         return {
             visibility: isNaN(parseFloat(loc[0])) ? defaultValue.visibility : parseFloat(loc[0]),
             maturity: isNaN(parseFloat(loc[1])) ? defaultValue.maturity : parseFloat(loc[1]),
@@ -186,8 +188,9 @@ export const extractManyLocations = (
     visibility2: number;
     maturity2: number;
 } => {
-    if (input.indexOf('[') > -1 && input.indexOf(']') > -1) {
-        const loc = input.split('[')[1].trim().split(']')[0].replace(/\s/g, '').split(',');
+    const span = findCoordinateSpan(input);
+    if (span?.end !== undefined) {
+        const loc = span.content.split(',').map(token => token.trim());
         return {
             visibility: isNaN(parseFloat(loc[0])) ? defaultValue.visibility : parseFloat(loc[0]),
             maturity: isNaN(parseFloat(loc[1])) ? defaultValue.maturity : parseFloat(loc[1]),
@@ -501,14 +504,8 @@ export const setLabel = (
         };
     }
 
-    if (element.indexOf('label ') > -1) {
-        const findPos = element.split('label [');
-        if (findPos.length > 0 && findPos[1].indexOf(']') > -1) {
-            const extractedPos = findPos[1].split(']')[0].split(',');
-            labelOffset.x = parseFloat(extractedPos[0].trim());
-            labelOffset.y = parseFloat(extractedPos[1].trim());
-        }
-    }
+    const explicit = extractLabelOffset(element);
+    if (explicit) labelOffset = explicit;
     Object.assign(baseElement, {label: labelOffset});
 };
 

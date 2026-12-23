@@ -15,6 +15,7 @@ import {Link, LinkExtractionStrategy, LinkResult, MapElement} from './LinkStrate
 import NoneEvolvingToEvolvingLinksStrategy from './NoneEvolvingToEvolvingLinksStrategy';
 
 export default class LinksBuilder {
+    private readonly resolveNativeName?: (name:string)=>string|undefined;
     private linkStrategies: LinkExtractionStrategy[];
     constructor(
         mapLinks: Link[] = [], // Default to empty array if undefined
@@ -25,6 +26,10 @@ export default class LinksBuilder {
         mapLinks = mapLinks || [];
 
         const mapElements = modernMapElements;
+        if (typeof mapElements?.resolveNativeLinkName === 'function') {
+            this.resolveNativeName = (name:string)=>mapElements.resolveNativeLinkName(name);
+            mapLinks = mapLinks.filter(link=>this.resolveNativeName!(link.start)!==undefined && this.resolveNativeName!(link.end)!==undefined);
+        }
         const linksThatAreEvolvingOfAnyKind: LinkExtractionStrategy[] = showLinkedEvolved
             ? [
                   new EvolveToEvolvedLinksStrategy(mapLinks, mapElements),
@@ -47,6 +52,10 @@ export default class LinksBuilder {
     }
 
     private getElementByName(elements: MapElement[], name: string): MapElement | undefined {
+        if (this.resolveNativeName) {
+            const canonical = this.resolveNativeName(name);
+            return canonical === undefined ? undefined : elements.find(element=>element.name===canonical);
+        }
         return findComponentByName(elements, name);
     }
 
