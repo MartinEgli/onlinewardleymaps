@@ -476,6 +476,7 @@ export const PRESENTATION_BACKGROUND = '#f7f9fc';
 export const Presentation: MapTheme = {
     ...Plain,
     className: 'presentation',
+    attitudes: {...Plain.attitudes, labelTextColor: '#1e293b'},
     containerBackground: PRESENTATION_BACKGROUND,
     fontFamily: 'Segoe UI, Arial, sans-serif',
     fontSize: '14px',
