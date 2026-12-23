@@ -1,6 +1,5 @@
-/**
- * Utility functions for working with evolved components
- */
+import {featureSwitches} from '../constants/featureswitches';
+import {UnifiedConverter} from '../conversion/UnifiedConverter';
 
 export interface EvolvedComponentInfo {
     evolvedName: string;
@@ -8,61 +7,38 @@ export interface EvolvedComponentInfo {
     found: boolean;
 }
 
+const notFound = (): EvolvedComponentInfo => ({evolvedName: '', sourceName: '', found: false});
+
 /**
- * Find evolved component information from map text using the _evolved ID
+ * Resolve the actual evolved component selected by the renderer.
+ * MapElements generates the evolved id from the parsed source component id.
+ * Use that same parsed model instead of guessing from the first evolve line.
  */
 export function findEvolvedComponentInfo(mapText: string, evolvedComponentId: string): EvolvedComponentInfo {
-    if (!evolvedComponentId.endsWith('_evolved')) {
-        return {evolvedName: '', sourceName: '', found: false};
+    if (!evolvedComponentId.endsWith('_evolved')) return notFound();
+
+    const sourceId = evolvedComponentId.slice(0, -'_evolved'.length);
+    try {
+        const converter = new UnifiedConverter(featureSwitches);
+        const map = converter.parse(mapText);
+        const components = converter.getAllComponents(map);
+        const candidates = components.filter(component => String(component.id) === sourceId);
+        if (candidates.length !== 1) return notFound();
+
+        const sourceName = candidates[0].name;
+        if (components.filter(component => component.name === sourceName).length !== 1) return notFound();
+
+        const evolutions = map.evolved.filter(evolved => evolved.name === sourceName);
+        if (evolutions.length !== 1 || !evolutions[0].override) return notFound();
+
+        const evolvedName = evolutions[0].override;
+        // Existing edit/delete operations address the named override. Do not pass
+        // a target that could resolve to more than one evolution declaration.
+        if (map.evolved.filter(evolved => evolved.override === evolvedName).length !== 1) return notFound();
+
+        return {evolvedName, sourceName, found: true};
+    } catch {
+        // An invalid map must never produce an unrelated mutation target.
+        return notFound();
     }
-
-    const lines = mapText.split('\n');
-
-    for (const line of lines) {
-        const trimmedLine = line.trim();
-        if (!trimmedLine.startsWith('evolve ')) continue;
-
-        const evolveContent = trimmedLine.substring(7).trim(); // Remove 'evolve '
-        const arrowIndex = evolveContent.indexOf('->');
-        if (arrowIndex === -1) continue;
-
-        // Extract source component name
-        const sourcePart = evolveContent.substring(0, arrowIndex).trim();
-        let sourceName = '';
-
-        if (sourcePart.startsWith('"')) {
-            const quotedMatch = sourcePart.match(/^"((?:[^"\\]|\\.)*)"/);
-            if (quotedMatch) {
-                sourceName = quotedMatch[1].replace(/\\"/g, '"').replace(/\\n/g, '\n').replace(/\\\\/g, '\\');
-            }
-        } else {
-            sourceName = sourcePart;
-        }
-
-        // Extract evolved component name (target)
-        const targetPart = evolveContent.substring(arrowIndex + 2).trim();
-        let evolvedName = '';
-
-        if (targetPart.startsWith('"')) {
-            const quotedMatch = targetPart.match(/^"((?:[^"\\]|\\.)*)"/);
-            if (quotedMatch) {
-                evolvedName = quotedMatch[1].replace(/\\"/g, '"').replace(/\\n/g, '\n').replace(/\\\\/g, '\\');
-            }
-        } else {
-            const unquotedMatch = targetPart.match(/^([^\s\d]+(?:\s+[^\s\d]+)*)/);
-            if (unquotedMatch) {
-                evolvedName = unquotedMatch[1].trim();
-            }
-        }
-
-        if (evolvedName) {
-            return {
-                evolvedName,
-                sourceName,
-                found: true,
-            };
-        }
-    }
-
-    return {evolvedName: '', sourceName: '', found: false};
 }

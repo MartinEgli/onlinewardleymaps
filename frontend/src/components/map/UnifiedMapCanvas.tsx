@@ -63,7 +63,7 @@ function UnifiedMapCanvas(props: UnifiedMapCanvasProps) {
             wardleyMap.links.map(link => ({
                 start: link.start,
                 end: link.end,
-                line: link.line ?? 0,
+                line: link.line ?? -1,
                 flow: link.flow ?? false,
                 flowValue: link.flowValue ?? '',
                 future: link.future ?? false,

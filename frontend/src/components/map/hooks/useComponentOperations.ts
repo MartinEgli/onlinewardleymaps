@@ -98,7 +98,6 @@ export const useComponentOperations = ({
     const handleDeleteLink = useCallback(
         (linkInfo: {start: string; end: string; flow?: boolean; flowValue?: string; line: number}) => {
             console.log('useComponentOperations: handleDeleteLink called', {
-                linkInfo,
                 hasMapText: !!mapText,
                 mapTextLength: mapText?.length,
             });
@@ -111,6 +110,10 @@ export const useComponentOperations = ({
             try {
                 console.log('useComponentOperations: calling linkDeleter.deleteLink');
                 const updatedMapText = linkDeleter.deleteLink(mapText, linkInfo);
+                if (updatedMapText === mapText) {
+                    showUserFeedback('Selected link could not be identified uniquely', 'error');
+                    return;
+                }
                 console.log('useComponentOperations: linkDeleter returned:', {
                     originalLength: mapText.length,
                     updatedLength: updatedMapText.length,
@@ -164,7 +167,6 @@ export const useComponentOperations = ({
         },
         [findComponent, findNote, startEditing, showUserFeedback],
     );
-
 
     const handleMethodApplication = useCallback(
         (component: UnifiedComponent, methodName: string) => {
@@ -281,7 +283,6 @@ export const useComponentOperations = ({
         },
         [findComponent, mapText, mutateMapText, showUserFeedback],
     );
-
 
     return {
         handleDeleteComponent,

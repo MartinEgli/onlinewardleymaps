@@ -1,4 +1,5 @@
 import {IParseStrategy} from '../types/base';
+import type {FlowLink} from '../types/unified';
 import {unescapeComponentNameFromMapText} from '../utils/componentNameMatching';
 import ParseError from './ParseError';
 
@@ -37,7 +38,7 @@ export default class LinksExtractionStrategy implements IParseStrategy {
 
     apply() {
         const lines = this.data.split('\n');
-        const linksToReturn = [];
+        const linksToReturn: FlowLink[] = [];
         const errors = [];
 
         for (let i = 0; i < lines.length; i++) {
@@ -80,15 +81,6 @@ export default class LinksExtractionStrategy implements IParseStrategy {
                             [flowValue, end] = parts[1].split("'<");
                             past = true;
                         }
-
-                        linksToReturn.push({
-                            start: unescapeComponentNameFromMapText(start.trim()),
-                            end: unescapeComponentNameFromMapText(end.trim().split(';')[0].trim()),
-                            flow,
-                            flowValue,
-                            future,
-                            past,
-                        });
                     } else if (element.includes('->')) {
                         [start, end] = element.split('->');
                         flow = false;
@@ -104,6 +96,8 @@ export default class LinksExtractionStrategy implements IParseStrategy {
                         start: unescapeComponentNameFromMapText(start.trim()),
                         end: unescapeComponentNameFromMapText(end.trim().split(';')[0].trim()),
                         flow,
+                        ...(flowValue !== undefined ? {flowValue} : {}),
+                        line: i, // zero-based physical source line (not a parser diagnostic line)
                         future,
                         past,
                         context,

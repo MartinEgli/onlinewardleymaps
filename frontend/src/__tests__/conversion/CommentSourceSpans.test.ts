@@ -1,4 +1,5 @@
 import Converter from '../../conversion/Converter';
+import {scanComments} from '../../conversion/CommentScanner';
 import {UnifiedConverter} from '../../conversion/UnifiedConverter';
 import {IProvideFeatureSwitches} from '../../types/base';
 
@@ -77,5 +78,25 @@ describe('map comment source spans (issue #56)', () => {
         const map = parse('component A [0.8,0.2]\n/* complete */\n/* unfinished\ncomponent Hidden [0.4,0.5]');
         expect(map.components.map(({name, line}) => ({name, line}))).toEqual([{name: 'A', line: 1}]);
         expect(map.errors).toEqual([{line: 3, name: 'Unterminated block comment'}]);
+    });
+});
+
+describe('optional physical comment spans for source-preserving deletions', () => {
+    test('tracks raw live code only, preserving quoted markers and excluding synthetic separators and CRLF', () => {
+        const source = '/* before */evolve "A // B"/* middle */->Beta 0.7 // after\r\n/* open\r\nclose */component C [0.5,0.5]\r\n';
+        const scanned = scanComments(source, true);
+        expect(scanned.mapText).toBe(scanComments(source).mapText);
+        expect(scanned.errors).toEqual([]);
+        expect(scanComments(source)).not.toHaveProperty('sourceSpans');
+        const lines = source.split('\n');
+        expect(scanned.sourceSpans?.map((line, i) => ({
+            hasComment: line.hasComment,
+            code: line.code.map(span => lines[i].slice(span.start, span.end)),
+        }))).toEqual([
+            {hasComment: true, code: ['evolve "A // B"', '->Beta 0.7 ']},
+            {hasComment: true, code: []},
+            {hasComment: true, code: ['component C [0.5,0.5]']},
+            {hasComment: false, code: []},
+        ]);
     });
 });

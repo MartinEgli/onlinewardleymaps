@@ -22,7 +22,6 @@ export const useMapComponentDeletion = (deleter?: UndoRedoMapComponentDeleter): 
 
     const deleteComponent = useCallback(
         (params: UndoRedoDeletionParams) => {
-            console.log('useMapComponentDeletion: deleteComponent called with params:', params);
             try {
                 componentDeleter.deleteComponentWithUndo(params, undoRedoContext);
             } catch (error) {

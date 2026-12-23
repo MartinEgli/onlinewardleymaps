@@ -9,6 +9,7 @@ import {UnifiedComponent} from './components';
 export interface BaseLink {
     start: string;
     end: string;
+    /** Zero-based physical source line. Undefined means no source identity. */
     line?: number;
 }
 

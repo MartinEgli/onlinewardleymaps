@@ -61,7 +61,6 @@ export const useSelectionManager = ({componentOps}: UseSelectionManagerProps) =>
         if (!selectionManagerRef.current) return;
 
         const linkId = `${linkInfo.start}->${linkInfo.end}`;
-        console.log('useSelectionManager: selectLink called', {linkId, linkInfo});
         const element: SelectableElement = {
             id: linkId,
             type: 'link',
@@ -71,7 +70,6 @@ export const useSelectionManager = ({componentOps}: UseSelectionManagerProps) =>
 
         selectionManagerRef.current.selectElement(element);
         triggerSelectionUpdate(); // Trigger React re-render
-        console.log('useSelectionManager: link selected', element);
     };
 
     const isSelected = (elementId: string, elementType: 'component' | 'evolved-component' | 'link') => {
@@ -81,15 +79,8 @@ export const useSelectionManager = ({componentOps}: UseSelectionManagerProps) =>
 
     const getSelectedLink = () => {
         const selectedElement = selectionManagerRef.current?.getSelectedElement();
-        console.log('useSelectionManager: getSelectedLink called', {
-            selectedElement,
-            hasSelectionManager: !!selectionManagerRef.current,
-            elementType: selectedElement?.type,
-            hasLinkData: !!selectedElement?.linkData,
-        });
 
         if (!selectedElement || selectedElement.type !== 'link' || !selectedElement.linkData) {
-            console.log('useSelectionManager: getSelectedLink returning null - conditions not met');
             return null;
         }
 
@@ -97,7 +88,6 @@ export const useSelectionManager = ({componentOps}: UseSelectionManagerProps) =>
             id: selectedElement.id,
             linkData: selectedElement.linkData,
         };
-        console.log('useSelectionManager: getSelectedLink returning:', result);
         return result;
     };
 

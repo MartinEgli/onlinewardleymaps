@@ -23,6 +23,9 @@ export interface ILinkElement extends ISelectableElement {
         readonly end: string;
         readonly flow?: boolean;
         readonly flowValue?: string;
+        readonly future?: boolean;
+        readonly past?: boolean;
+        readonly context?: string;
         readonly line: number;
     };
 }
