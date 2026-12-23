@@ -88,7 +88,7 @@ const ComponentLink: React.FC<ModernComponentLinkProps> = ({
                 end: endElement.name,
                 flow: isFlow,
                 flowValue: link.flowValue,
-                line: link.line || 0,
+                line: link.line ?? -1,
             });
         }
     };
@@ -102,7 +102,7 @@ const ComponentLink: React.FC<ModernComponentLinkProps> = ({
                     end: endElement.name,
                     flow: isFlow,
                     flowValue: link.flowValue,
-                    line: link.line || 0,
+                    line: link.line ?? -1,
                 },
                 event,
             );
