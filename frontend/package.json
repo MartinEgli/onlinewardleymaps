@@ -122,6 +122,7 @@
         "package:pack": "yarn --cwd wmlandscape pack:check",
         "package:publish": "cd wmlandscape && npm publish --registry https://registry.npmjs.org/ --access public",
         "test": "jest",
+        "golden:update": "jest --runInBand --testMatch \"**/scripts/update-golden-masters.manual.ts\" --runTestsByPath scripts/update-golden-masters.manual.ts",
         "test:coverage": "jest --coverage --runInBand",
         "test:watch": "jest --watchAll",
         "sonar": "node sonar-project.js"
