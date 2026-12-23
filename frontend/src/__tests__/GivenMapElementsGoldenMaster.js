@@ -3,6 +3,7 @@ import path from 'path';
 import {useContext} from 'react';
 import {UnifiedConverter} from '../conversion/UnifiedConverter';
 import {MapElements} from '../processing/MapElements';
+import {expectGoldenFixture} from '../testUtils/goldenFixture';
 
 jest.mock('react', () => ({
     ...jest.requireActual('react'),
@@ -23,10 +24,7 @@ function loadFileContent(fileName) {
 }
 
 function testResultEquality(result, fileName) {
-    writeComparisonFile(result, fileName);
-    const outputFileContent = loadFileContent(fileName);
-    const expectedObject = JSON.parse(outputFileContent);
-    expect(result).toEqual(expectedObject);
+    expectGoldenFixture(result, path.resolve(__dirname, fileName));
 }
 
 describe('So that large refactors can be done without breaking output of mapElements', function () {
@@ -84,7 +82,3 @@ describe('So that large refactors can be done without breaking output of mapElem
         testResultEquality(output, 'GoldenMasterGetNoneEvolvingElements.txt');
     });
 });
-function writeComparisonFile(output, originalFileName) {
-    const fileName = originalFileName.replace('.txt', '_new.txt');
-    fs.writeFileSync(path.resolve(__dirname, fileName), JSON.stringify(output), 'utf-8');
-}
