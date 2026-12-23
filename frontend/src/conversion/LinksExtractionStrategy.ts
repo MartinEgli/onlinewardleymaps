@@ -43,6 +43,11 @@ export default class LinksExtractionStrategy implements IParseStrategy {
         for (let i = 0; i < lines.length; i++) {
             try {
                 const element = lines[i];
+                // The y-axis directive was removed upstream in 2022. Never parse it as a dependency.
+                if (/^y-axis(?:\s|$)/.test(element.trim())) {
+                    errors.push({line: i + 1, name: 'Unsupported legacy y-axis directive; use valuechain --hide or omit it'});
+                    continue;
+                }
                 if (this.canProcessLine(element)) {
                     let start = '';
                     let end = '';
