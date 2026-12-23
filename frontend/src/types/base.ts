@@ -256,7 +256,12 @@ export interface MapSize {
     height: number;
 }
 
+export type ElementPaint =
+    | {kind: 'component'; name: string; fill?: string; stroke?: string}
+    | {kind: 'link'; start: string; end: string; stroke: string};
+
 export interface MapPresentationStyle {
+    elementPaint?: ElementPaint[];
     style: string;
     annotations: MapAnnotationsPosition;
     size: MapSize;

@@ -1,3 +1,4 @@
+import {componentPaint} from '../../../presentation/elementPaint';
 import React, {MouseEvent} from 'react';
 import {MapDimensions} from '../../../constants/defaults';
 import {MapElements} from '../../../processing/MapElements';
@@ -184,6 +185,7 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = React.memo(({
                         const posY = calculatedPosition.visibilityToY(el.visibility, mapDimensions.height) + (el.offsetY ? el.offsetY : 0);
 
                         const highlightRadius = getHighlightRadius(el);
+                        const symbolStyle = componentPaint(mapStyleDefs.component, mapElements.elementPaint ?? [], el.name);
 
                         return (
                             <React.Fragment key={i}>
@@ -219,7 +221,7 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = React.memo(({
                                     {el.type === 'component' && !el.pipeline && (
                                         <ComponentSymbol
                                             id={`element_circle_${el.id}`}
-                                            styles={mapStyleDefs.component}
+                                            styles={symbolStyle}
                                             component={el}
                                             onClick={(e: MouseEvent<SVGElement>) =>
                                                 clicked({
@@ -233,7 +235,7 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = React.memo(({
                                     {el.pipeline && (
                                         <PipelineComponentSymbol
                                             id={`element_square_${el.id}`}
-                                            styles={mapStyleDefs.component}
+                                            styles={symbolStyle}
                                             component={el}
                                             onClick={e =>
                                                 clicked({
@@ -247,7 +249,7 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = React.memo(({
                                     {(el.decorators?.ecosystem || el.type === 'ecosystem') && (
                                         <EcosystemSymbol
                                             id={`ecosystem_circle_${el.id}`}
-                                            styles={mapStyleDefs.component}
+                                            styles={symbolStyle}
                                             component={el}
                                             onClick={(e: MouseEvent<SVGGElement>) =>
                                                 clicked({
@@ -261,7 +263,7 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = React.memo(({
                                     {(el.decorators?.market || el.type === 'market') && (
                                         <MarketSymbol
                                             id={`market_circle_${el.id}`}
-                                            styles={mapStyleDefs.component}
+                                            styles={symbolStyle}
                                             component={el}
                                             onClick={(e: MouseEvent<SVGElement>) =>
                                                 clicked({
@@ -274,7 +276,7 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = React.memo(({
 
                                     {el.type === 'submap' && (
                                         <SubMapSymbol
-                                            styles={mapStyleDefs.component}
+                                            styles={symbolStyle}
                                             component={el}
                                             onClick={(e: MouseEvent<SVGElement>) =>
                                                 clicked({

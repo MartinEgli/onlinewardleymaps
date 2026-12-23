@@ -1,3 +1,4 @@
+import {linkPaint} from '../../../presentation/elementPaint';
 import React from 'react';
 import {MapDimensions} from '../../../constants/defaults';
 import {MapElements} from '../../../processing/MapElements';
@@ -69,7 +70,7 @@ export const LinkRenderer: React.FC<LinkRendererProps> = React.memo(({
                     <g id={current.name} key={current.name}>
                         {current.links.map((l: any, i: number) => (
                             <ComponentLink
-                                mapStyleDefs={mapStyleDefs}
+                                mapStyleDefs={{...mapStyleDefs, link: linkPaint(mapStyleDefs.link, mapElements.elementPaint ?? [], l.link.start, l.link.end)}}
                                 key={i}
                                 mapDimensions={mapDimensions}
                                 startElement={l.startElement}
