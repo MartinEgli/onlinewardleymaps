@@ -470,14 +470,15 @@ const PSTBox: React.FC<PSTBoxProps> = ({
                 data-testid={`pst-box-label-${pstElement.id}`}
                 x={labelX}
                 y={labelY}
-                fill="white"
-                fontSize="12"
-                fontWeight="600"
+                fill={mapStyleDefs.attitudes?.labelTextColor ?? 'white'}
+                fontFamily={mapStyleDefs.typography?.fontFamily}
+                fontSize={mapStyleDefs.typography?.fontSize ?? '12'}
+                fontWeight={mapStyleDefs.typography?.fontWeight ?? '600'}
                 textAnchor="middle"
                 dominantBaseline="middle"
                 pointerEvents="none"
                 style={{
-                    textShadow: '1px 1px 2px rgba(0,0,0,0.5)',
+                    textShadow: mapStyleDefs.attitudes?.labelTextColor ? 'none' : '1px 1px 2px rgba(0,0,0,0.5)',
                     userSelect: 'none',
                 }}>
                 {pstElement.name || pstConfig.label}

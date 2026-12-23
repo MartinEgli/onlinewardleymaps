@@ -6,6 +6,7 @@ import {ContextMenuProvider} from '../../../components/map/ContextMenuProvider';
 import PSTBox from '../../../components/map/PSTBox';
 import {UndoRedoProvider} from '../../../components/UndoRedoProvider';
 import {MapDimensions} from '../../../constants/defaults';
+import {Presentation, Plain, withTypography} from '../../../constants/mapstyles';
 import {PSTElement, PSTType} from '../../../types/map/pst';
 import {MapTheme} from '../../../types/map/styles';
 
@@ -37,24 +38,11 @@ describe('PSTBox Component', () => {
     };
 
     const mockMapStyleDefs: MapTheme = {
-        component: {
-            stroke: '#000',
-            fill: '#fff',
-        },
-        strokeWidth: '1px',
+        ...Plain,
+        component: {...Plain.component, stroke: '#000', fill: '#fff'},
+        strokeWidth: 1,
         fontSize: '12px',
-        pioneers: {
-            stroke: '#000',
-            fill: '#fff',
-        },
-        settlers: {
-            stroke: '#000',
-            fill: '#fff',
-        },
-        townplanners: {
-            stroke: '#000',
-            fill: '#fff',
-        },
+        attitudes: {}, // Exercise the PSTBox fallback role palette, as the old fixture intended.
     };
 
     const createMockPSTElement = (type: PSTType = 'pioneers', name?: string): PSTElement => ({
@@ -81,13 +69,15 @@ describe('PSTBox Component', () => {
         onResizeMove: jest.fn(),
         onResizeEnd: jest.fn(),
         onHover: jest.fn(),
+        mutateMapText: jest.fn(),
+        mapText: "test map text",
     };
 
     const renderWithProvider = (component: React.ReactElement) => {
         return render(
             <UndoRedoProvider mutateMapText={jest.fn()} mapText="test map text">
                 <ComponentSelectionProvider>
-                    <ContextMenuProvider>
+                    <ContextMenuProvider mapText="test map text">
                         <svg>{component}</svg>
                     </ContextMenuProvider>
                 </ComponentSelectionProvider>
@@ -139,6 +129,40 @@ describe('PSTBox Component', () => {
 
             const label = screen.getByTestId('pst-box-label-1');
             expect(label).toHaveTextContent('Town Planners');
+        });
+
+        it.each<PSTType>(['pioneers', 'settlers', 'townplanners'])('uses readable presentation foreground for %s', type => {
+            renderWithProvider(<PSTBox {...defaultProps} pstElement={createMockPSTElement(type)} mapStyleDefs={Presentation} />);
+            const rect = screen.getByTestId('pst-box-rect-1');
+            const label = screen.getByTestId('pst-box-label-1');
+            expect(label).toHaveAttribute('fill', '#1e293b');
+            expect(rect).toHaveAttribute('fill', Presentation.attitudes[type]?.fill);
+            expect(rect).toHaveAttribute('x', '100');
+            expect(rect).toHaveAttribute('y', '50');
+            expect(label.style.textShadow).toBe('none');
+            const rgb = (hex: string) => [1, 3, 5].map(i => Number.parseInt(hex.slice(i, i + 2), 16));
+            const luminance = (channels: number[]) => channels.map(value => value / 255)
+                .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+                .reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
+            const opacity = Number(rect.getAttribute('fill-opacity'));
+            const background = rgb(Presentation.containerBackground ?? '#ffffff');
+            const composite = rgb(rect.getAttribute('fill') ?? '').map((value, i) => value * opacity + background[i] * (1 - opacity));
+            const foreground = rgb(label.getAttribute('fill') ?? '');
+            const light = Math.max(luminance(foreground), luminance(composite));
+            const dark = Math.min(luminance(foreground), luminance(composite));
+            expect((light + 0.05) / (dark + 0.05)).toBeGreaterThanOrEqual(4.5);
+        });
+
+        it('retains legacy role foreground and applies explicit typography only when requested', () => {
+            const first = renderWithProvider(<PSTBox {...defaultProps} mapStyleDefs={Plain} />);
+            expect(screen.getByTestId('pst-box-label-1')).toHaveAttribute('fill', 'white');
+            expect(screen.getByTestId('pst-box-label-1')).toHaveAttribute('font-size', '12');
+            first.unmount();
+            renderWithProvider(<PSTBox {...defaultProps} mapStyleDefs={withTypography(Presentation, {fontFamily: 'Aptos', fontSize: 18, fontWeight: '600'})} />);
+            const label = screen.getByTestId('pst-box-label-1');
+            expect(label.getAttribute('font-family')).toContain('Aptos');
+            expect(label).toHaveAttribute('font-size', '18px');
+            expect(label).toHaveAttribute('font-weight', '600');
         });
 
         it('should display custom name when provided', () => {

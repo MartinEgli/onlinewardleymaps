@@ -39,6 +39,7 @@ export interface MapAttitudeTypeTheme {
 }
 
 export interface MapAttitudeTheme {
+    labelTextColor?: string;
     strokeWidth?: string;
     fontSize?: string;
     pioneers?: MapAttitudeTypeTheme;
