@@ -34,7 +34,8 @@ const MapGridGroup: React.FC<MapGridGroupProps> = ({
         <>
             <MapGraphics mapStyleDefs={mapStyleDefs} />
             <g id="grid">
-                <MapBackground mapDimensions={mapDimensions} mapStyleClass={mapStyleDefs.className || ''} />
+                <MapBackground mapDimensions={mapDimensions} mapStyleClass={mapStyleDefs.className || ''}
+                    exportBackground={mapStyleDefs.exportBackground !== undefined} />
                 <MapTitle mapTitle={mapTitle} mapText={mapText} onTitleUpdate={onTitleUpdate} mapStyleDefs={mapStyleDefs} />
                 <MapGrid
                     mapDimensions={mapDimensions}

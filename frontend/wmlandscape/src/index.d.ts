@@ -132,6 +132,7 @@ export const MapStyles: {
     Dark: any;
     Presentation: any;
     withTypography: (theme: any, options: TypographyOptions) => any;
+    withExportStyle: (theme: typeof MapStyles.Presentation, options: ExportStyleOptions) => typeof MapStyles.Presentation;
     [key: string]: any;
 };
 
@@ -193,6 +194,13 @@ export function useLegacyMapState(): any;
 export const FeatureSwitchesProvider: React.FC<any>;
 
 export const MapElements: any;
+export interface ExportStyleOptions {
+    background?: string;
+    backgroundOpacity?: number;
+    stroke?: string;
+    strokeWidth?: number;
+}
+
 export interface TypographyOptions {
     fontFamily?: string;
     fontSize?: number;

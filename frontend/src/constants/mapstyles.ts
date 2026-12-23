@@ -1,6 +1,8 @@
 export * from '../types/map/styles';
 import {MapTheme} from '../types/map/styles';
 export {withTypography} from '../presentation/typography';
+export {withExportStyle} from '../presentation/exportStyle';
+export type {ExportStyleOptions} from '../presentation/exportStyle';
 export type {TypographyOptions} from '../presentation/typography';
 
 const mergeIntoDefault = (style: MapTheme) => Object.assign({}, Plain, style);

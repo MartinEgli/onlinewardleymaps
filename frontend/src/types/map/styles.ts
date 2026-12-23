@@ -73,6 +73,7 @@ export interface MapTypography {
 }
 
 export interface MapTheme {
+    exportBackground?: {fill: string; opacity: number};
     typography?: MapTypography;
     className?: string;
     containerBackground?: string;

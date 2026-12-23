@@ -15,9 +15,10 @@ const fill: DefaultThemes = {
 export interface MapBackgroundProps {
     mapDimensions: MapDimensions;
     mapStyleClass: string;
+    exportBackground?: boolean;
 }
 
-const MapBackground: React.FunctionComponent<MapBackgroundProps> = ({mapStyleClass, mapDimensions}) => {
+const MapBackground: React.FunctionComponent<MapBackgroundProps> = ({mapStyleClass, mapDimensions, exportBackground}) => {
     return (
         <rect
             x="0"
@@ -25,7 +26,7 @@ const MapBackground: React.FunctionComponent<MapBackgroundProps> = ({mapStyleCla
             y="0"
             height={mapDimensions.height}
             id="fillArea"
-            fill={fill[mapStyleClass as keyof DefaultThemes]}
+            fill={exportBackground ? 'none' : fill[mapStyleClass as keyof DefaultThemes]}
             style={{pointerEvents: 'none'}}
         />
     );
