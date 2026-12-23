@@ -1,3 +1,4 @@
+import {NativeReferenceIndex} from '../conversion/NativeReferenceValidation';
 import type {ElementPaint} from '../types/base';
 import {EvolvedElementData, PipelineData, UnifiedComponent, UnifiedWardleyMap, createUnifiedComponent} from '../types/unified';
 import {getPipelineChildComponents} from '../types/unified/map';
@@ -6,6 +7,7 @@ import {extractPSTElementsFromAttitudes} from '../utils/pstElementUtils';
 
 export class MapElements {
     readonly elementPaint: readonly ElementPaint[];
+    private readonly nativeReferences: NativeReferenceIndex;
     private allComponents: UnifiedComponent[];
     private pipelineChildComponents: UnifiedComponent[];
     private evolvedElements: EvolvedElementData[];
@@ -16,7 +18,8 @@ export class MapElements {
         this.elementPaint = map.presentation?.elementPaint ?? [];
         this.allComponents = [...map.components, ...map.anchors, ...map.submaps, ...map.markets, ...map.ecosystems];
         this.pipelineChildComponents = getPipelineChildComponents(map);
-        this.evolvedElements = map.evolved;
+        this.nativeReferences = new NativeReferenceIndex(this.allComponents, this.pipelineChildComponents);
+        this.evolvedElements = map.evolved.filter(e=>this.nativeReferences.resolveEvolve(e.name).status==='resolved');
         this.pipelines = map.pipelines;
         this.pstElements = extractPSTElementsFromAttitudes(map.attitudes);
 
@@ -24,6 +27,11 @@ export class MapElements {
         this.markEvolvingPipelineChildren(map);
         this.markPipelineComponents();
         this.integratePSTElements();
+    }
+
+    /** Canonical source target; unresolved or ambiguous references cannot be routed. */
+    resolveNativeLinkName(name:string):string|undefined {
+        return this.nativeReferences.resolve(name).name;
     }
 
     private markEvolvingComponents(): void {

@@ -1,3 +1,4 @@
+import {validateNativeReferences} from './NativeReferenceValidation';
 import {extractElementPaint} from '../presentation/elementPaint';
 import {IProvideFeatureSwitches, MapParseError, WardleyMap} from '../types/base';
 import AcceleratorExtractionStrategy from './AcceleratorExtractionStrategy';
@@ -5,11 +6,13 @@ import AnchorExtractionStrategy from './AnchorExtractionStrategy';
 import AnnotationExtractionStrategy from './AnnotationExtractionStrategy';
 import AttitudeExtractionStrategy from './AttitudeExtractionStrategy';
 import {scanComments} from './CommentScanner';
+import {validateNativeCoordinates} from './CoordinateValidation';
 import ComponentExtractionStrategy from './ComponentExtractionStrategy';
 import EvolveExtractionStrategy from './EvolveExtractionStrategy';
 import LinksExtractionStrategy from './LinksExtractionStrategy';
 import NoteExtractionStrategy from './NoteExtractionStrategy';
 import PipelineExtractionStrategy from './PipelineExtractionStrategy';
+import {scanPipelineBlocks} from './PipelineBlockScanner';
 import PresentationExtractionStrategy from './PresentationExtractionStrategy';
 import SubMapExtractionStrategy from './SubMapExtractionStrategy';
 import TitleExtractionStrategy from './TitleExtractionStrategy';
@@ -24,15 +27,17 @@ export default class Converter {
 
     parse(data: string) {
         const {mapText, errors: commentErrors} = scanComments(data);
-        const {mapText: t, paints, errors: paintErrors} = extractElementPaint(mapText);
+        const {mapText: unvalidated, paints, errors: paintErrors} = extractElementPaint(mapText);
+        const structure = scanPipelineBlocks(unvalidated);
+        const {mapText: t, errors: coordinateErrors, pipelineBlocks} = validateNativeCoordinates(unvalidated, structure);
         const strategies = [
             new TitleExtractionStrategy(t),
             new XAxisLabelsExtractionStrategy(t),
             new PresentationExtractionStrategy(t),
             new NoteExtractionStrategy(t),
             new AnnotationExtractionStrategy(t),
-            new ComponentExtractionStrategy(t),
-            new PipelineExtractionStrategy(t, this.featureSwitches),
+            new ComponentExtractionStrategy(t, pipelineBlocks),
+            new PipelineExtractionStrategy(t, this.featureSwitches, pipelineBlocks),
             new EvolveExtractionStrategy(t),
             new AnchorExtractionStrategy(t),
             new LinksExtractionStrategy(t),
@@ -74,7 +79,7 @@ export default class Converter {
                 errorContainer.errors = errorContainer.errors.concat(strategyResult.errors);
         });
         if (paints.length) wardleyMap.presentation.elementPaint = paints;
-        errorContainer.errors = errorContainer.errors.concat(paintErrors, commentErrors);
+        errorContainer.errors = errorContainer.errors.concat(paintErrors, commentErrors, coordinateErrors, pipelineBlocks.errors, validateNativeReferences(wardleyMap));
         return Object.assign(wardleyMap, errorContainer);
     }
 
