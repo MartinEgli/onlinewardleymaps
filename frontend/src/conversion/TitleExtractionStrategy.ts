@@ -11,8 +11,8 @@ export default class TitleExtractionStrategy implements IParseStrategy {
         const trimmed = this.data;
         for (let index = 0; index < trimmed.split('\n').length; index++) {
             const element = trimmed.split('\n')[index];
-            if (element.indexOf('title') === 0) {
-                return {title: element.split('title ')[1].trim(), errors: []};
+            if (element.startsWith('title ')) {
+                return {title: element.slice('title '.length).trim(), errors: []};
             }
         }
 
