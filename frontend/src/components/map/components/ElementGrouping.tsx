@@ -82,7 +82,7 @@ interface ElementGroupingProps {
 
 export const ElementGrouping: React.FC<ElementGroupingProps> = React.memo(props => {
     return (
-        <g id="mapContent">
+        <g id="mapContent" fontFamily={props.mapStyleDefs.typography?.fontFamily}>
             {/* PST Elements - Rendered first as they appear behind other elements */}
             <PSTRenderer
                 pstElements={props.mapElements.getPSTElements()}

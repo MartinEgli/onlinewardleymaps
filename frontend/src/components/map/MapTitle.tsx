@@ -69,7 +69,7 @@ function MapTitle(props: MapTitleProps) {
                     x={0}
                     y={0}
                     fontSize="20px"
-                    fontFamily='"Helvetica Neue",Helvetica,Arial,sans-serif'
+                    fontFamily={mapStyleDefs?.typography?.fontFamily ?? '"Helvetica Neue",Helvetica,Arial,sans-serif'}
                     mapStyleDefs={mapStyleDefs}
                     autoFocus={true}
                     selectAllOnFocus={true}
@@ -92,7 +92,7 @@ function MapTitle(props: MapTitleProps) {
             id={'mapTitle'}
             fontWeight={'bold'}
             fontSize={'20px'}
-            fontFamily='"Helvetica Neue",Helvetica,Arial,sans-serif'
+            fontFamily={mapStyleDefs?.typography?.fontFamily ?? '"Helvetica Neue",Helvetica,Arial,sans-serif'}
             onDoubleClick={handleDoubleClick}
             style={{
                 cursor: isEditable && onTitleUpdate ? 'pointer' : 'default',
