@@ -4,9 +4,7 @@ module.exports = {
     },
     setupFilesAfterEnv: ['<rootDir>/.jest/register-context.js', '<rootDir>/src/setupTests.js'],
     testEnvironment: 'jsdom',
-    // #77 relocates this expectation-writing utility outside test discovery.
-    // Until then it must not run in ordinary coverage/PR verification.
-    testPathIgnorePatterns: ['<rootDir>/.next/', '<rootDir>/frontend/.next/', '<rootDir>/src/__tests__/UpdateGoldenMasterFiles.test.js'],
+    testPathIgnorePatterns: ['<rootDir>/.next/', '<rootDir>/frontend/.next/'],
     modulePathIgnorePatterns: ['<rootDir>/.next/', '<rootDir>/frontend/.next/'],
     transform: {
         '^.+\\.(ts|tsx|js|jsx)$': ['babel-jest', {presets: ['next/babel']}],
