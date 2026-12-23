@@ -13,10 +13,10 @@
     },
     "scripts": {
         "clean": "rimraf dist",
-        "build": "rollup -c && cp ./src/index.d.ts ./dist/ && cp ./src/global.d.ts ./dist/",
+        "build": "rollup -c && node -e \"const fs = require('node:fs'); for (const name of ['index.d.ts', 'global.d.ts']) fs.copyFileSync('src/' + name, 'dist/' + name)\"",
         "start": "rollup -c -w",
         "types": "tsc --skipLibCheck -p tsconfig.types.json || true",
-        "pack:check": "npm pack --dry-run --cache /tmp/npm-cache",
+        "pack:check": "npm pack --dry-run",
         "prepack": "npm run build",
         "prepublishOnly": "npm run build"
     },
@@ -86,7 +86,9 @@
         "react": "^18.3.1",
         "react-dom": "^18.3.1",
         "react-i18next": "^15.5.3",
-        "react-svg-pan-zoom": "^3.13.1"
+        "react-svg-pan-zoom": "^3.13.1",
+        "next": "^16.0.0",
+        "styled-components": "^6.4.2"
     },
     "dependencies": {}
 }
