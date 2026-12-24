@@ -556,6 +556,37 @@ export const setLabel = (
     Object.assign(baseElement, {label: labelOffset});
 };
 
+/** Directive tokens start after the primary coordinates; names, labels and
+ * URL/decorator arguments are opaque. The converter has already masked comments. */
+function componentSuffixTokens(element: string): string[] {
+    const start = findCoordinateSpan(element)?.end;
+    if (start === undefined) return [];
+    const tokens: string[] = [];
+    let tokenStart = start;
+    let quoted = false;
+    let escaped = false;
+    const groups: string[] = [];
+    for (let i = start; i <= element.length; i++) {
+        const char = element[i];
+        if (i === element.length || (!quoted && !escaped && groups.length === 0 && /\s/.test(char))) {
+            if (i > tokenStart) tokens.push(element.slice(tokenStart, i));
+            tokenStart = i + 1;
+            continue;
+        }
+        if (escaped) {
+            escaped = false;
+        } else if (char === '\\') {
+            escaped = true;
+        } else if (char === '"') {
+            quoted = !quoted;
+        } else if (!quoted) {
+            if (char === '(' || char === '[') groups.push(char === '(' ? ')' : ']');
+            else if (char === groups[groups.length - 1]) groups.pop();
+        }
+    }
+    return tokens;
+}
+
 export const setEvolve = (
     baseElement: IProvideBaseElement & {
         evolveMaturity?: number | null;
@@ -563,11 +594,10 @@ export const setEvolve = (
     },
     element: string,
 ): void => {
-    let newPoint: string | null = null;
-    if (element.indexOf('evolve ') > -1) {
-        newPoint = element.split('evolve ')[1].trim();
-        newPoint = newPoint.replace('inertia', '').trim();
-    }
+    const tokens = componentSuffixTokens(element);
+    const index = tokens.indexOf('evolve');
+    const maturity = index < 0 ? undefined : tokens[index + 1];
+    const newPoint = maturity !== undefined && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(maturity) ? maturity : null;
     Object.assign(baseElement, {
         evolveMaturity: newPoint,
         evolving: newPoint !== null && newPoint !== undefined,
@@ -577,7 +607,7 @@ export const setEvolve = (
 export const setInertia = (baseElement: IProvideBaseElement & {inertia?: boolean}, element: string): void => {
     // Support both 'inertia' and '(inertia)' syntax in the DSL
     Object.assign(baseElement, {
-        inertia: element.indexOf('inertia') !== -1 || element.indexOf('(inertia)') !== -1,
+        inertia: componentSuffixTokens(element).some(token => token === 'inertia' || token === '(inertia)'),
     });
 };
 
