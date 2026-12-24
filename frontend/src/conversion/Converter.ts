@@ -1,4 +1,5 @@
 import {validateNativeReferences} from './NativeReferenceValidation';
+import {extractComponentSymbols, resolveComponentSymbols} from '../presentation/componentSymbols';
 import {extractElementPaint} from '../presentation/elementPaint';
 import {IProvideFeatureSwitches, MapParseError, WardleyMap} from '../types/base';
 import AcceleratorExtractionStrategy from './AcceleratorExtractionStrategy';
@@ -27,7 +28,8 @@ export default class Converter {
 
     parse(data: string) {
         const {mapText, errors: commentErrors} = scanComments(data);
-        const {mapText: unvalidated, paints, errors: paintErrors} = extractElementPaint(mapText);
+        const {mapText: painted, paints, errors: paintErrors} = extractElementPaint(mapText);
+        const {mapText: unvalidated, selectors, errors: symbolErrors} = extractComponentSymbols(painted);
         const structure = scanPipelineBlocks(unvalidated);
         const {mapText: t, errors: coordinateErrors, pipelineBlocks} = validateNativeCoordinates(unvalidated, structure);
         const strategies = [
@@ -79,6 +81,9 @@ export default class Converter {
                 errorContainer.errors = errorContainer.errors.concat(strategyResult.errors);
         });
         if (paints.length) wardleyMap.presentation.elementPaint = paints;
+        const resolvedSymbols = resolveComponentSymbols(wardleyMap, selectors);
+        if (resolvedSymbols.symbols.length) wardleyMap.presentation.componentSymbols = resolvedSymbols.symbols;
+        errorContainer.errors = errorContainer.errors.concat(symbolErrors, resolvedSymbols.errors);
         errorContainer.errors = errorContainer.errors.concat(paintErrors, commentErrors, coordinateErrors, pipelineBlocks.errors, validateNativeReferences(wardleyMap));
         return Object.assign(wardleyMap, errorContainer);
     }
