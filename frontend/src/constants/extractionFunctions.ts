@@ -270,6 +270,51 @@ export const setHeightWidth = (baseElement: IProvideBaseElement & {width?: strin
     Object.assign(baseElement, {width, height});
 };
 
+/** Recognize a maturity token at the boundary between the evolution name(s)
+ * and the optional decorator/label suffix. Quoted names are opaque. */
+function evolutionMaturity(source: string): {start: number; end: number; value: number} | undefined {
+    // Walk the suffix from right to left; do not search/backtrack over a
+    // potentially long name or ambiguous whitespace before modifiers.
+    let end = source.trimEnd().length;
+    let labelSeen = false;
+    // A label can precede or follow a decorator. Peel each recognized
+    // modifier once, strictly decreasing the cursor; a label is unique.
+    while (end > 0) {
+        if (source[end - 1] === ')') {
+            let open = end - 2;
+            while (open >= 0 && source[open] !== '(' && source[open] !== ')') open--;
+            if (open < 0 || source[open] !== '(') break;
+            end = open;
+        } else if (!labelSeen && source[end - 1] === ']') {
+            const open = source.lastIndexOf('[', end - 1);
+            if (open === -1) break;
+            const before = source.slice(0, open).trimEnd();
+            if (!/(?:^|[\s)])label$/.test(before)) break;
+            end = before.length - 5;
+            labelSeen = true;
+        } else {
+            break;
+        }
+        while (end > 0 && /\s/.test(source[end - 1])) end--;
+    }
+    let start = end;
+    while (start > 0 && /[0-9.]/.test(source[start - 1])) start--;
+    const token = source.slice(start, end);
+    if (!/^[0-9]?\.[0-9]+$/.test(token) || (start > 0 && !/[\s"]/.test(source[start - 1]))) return undefined;
+    let quoted = false;
+    let escaped = false;
+    for (let i = 0; i < start; i++) {
+        if (escaped) {
+            escaped = false;
+        } else if (source[i] === '\\') {
+            escaped = true;
+        } else if (source[i] === '"') {
+            quoted = !quoted;
+        }
+    }
+    return quoted ? undefined : {start, end, value: Number(token)};
+}
+
 export const setNameWithMaturity = (
     baseElement: IProvideBaseElement & {
         name?: string;
@@ -278,13 +323,17 @@ export const setNameWithMaturity = (
     },
     element: string,
 ): void => {
-    let nameSection = element.split('evolve ')[1]?.trim();
+    let nameSection = element.replace(/^\s*evolve\s+/, '').trim();
     if (!nameSection) {
         // Handle malformed evolve statement
         console.warn(`Malformed evolve statement: ${element}`);
         Object.assign(baseElement, {name: 'Component', override: '', maturity: 0.85});
         return;
     }
+
+    // Keep the numeric token, but remove its presentation suffix before name parsing.
+    const originalMaturity = evolutionMaturity(nameSection);
+    if (originalMaturity) nameSection = nameSection.slice(0, originalMaturity.end);
 
     const context: ParsingContext = {
         line: (baseElement as any).line || 0,
@@ -374,11 +423,9 @@ export const setNameWithMaturity = (
         // Legacy single-line parsing (backward compatibility) with enhanced error handling
         try {
             name = nameSection;
-            const evolveMaturity = element.match(/\s[0-9]?\.[0-9]+[0-9]?/);
-            if (evolveMaturity && evolveMaturity.length > 0) {
-                newPoint = parseFloat(evolveMaturity[0]);
-                const unprocessedName = name.split(String(newPoint))[0];
-                name = unprocessedName;
+            if (originalMaturity) {
+                newPoint = originalMaturity.value;
+                name = nameSection.slice(0, originalMaturity.start);
                 if (name.indexOf('->') > -1) {
                     const parts = name.split('->');
                     if (parts.length >= 2) {
@@ -640,17 +687,15 @@ const methodDecorator = (
     element: string,
 ) => {
     const meths = ['build', 'buy', 'outsource'];
-    const decs: {[key: string]: boolean} = {};
-    let parentAttributes = {};
-    for (let i = 0; i < meths.length; i++) {
-        const meth = meths[i];
-        if (element.indexOf(meth) > -1 && element.indexOf('(') < element.indexOf(meth) && element.indexOf(')') > element.indexOf(meth)) {
-            decs[meth] = true;
-            parentAttributes = {increaseLabelSpacing: 2};
-            break;
-        }
-    }
-    return {decorators: decs, ...parentAttributes};
+    // Only modifiers after coordinates (or evolution maturity) are methods;
+    // parentheses in source/override names are literal component identity.
+    const maturity = /^\s*evolve\s/.test(element) ? evolutionMaturity(element) : undefined;
+    const from = /^\s*evolve\s/.test(element) ? maturity?.end : findCoordinateSpan(element)?.end;
+    const suffix = from === undefined ? '' : element.slice(from);
+    const tokens = Array.from(suffix.matchAll(/(?:^|\s)\(([^()]*)\)/g))
+        .flatMap(match => match[1].split(/[\s,]+/));
+    const method = meths.find(candidate => tokens.includes(candidate));
+    return method ? {decorators: {[method]: true}, increaseLabelSpacing: 2} : {decorators: {}};
 };
 
 const marketDecorator = (
