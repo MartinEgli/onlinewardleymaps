@@ -276,18 +276,25 @@ function evolutionMaturity(source: string): {start: number; end: number; value: 
     // Walk the suffix from right to left; do not search/backtrack over a
     // potentially long name or ambiguous whitespace before modifiers.
     let end = source.trimEnd().length;
-    if (source[end - 1] === ']') {
-        const open = source.lastIndexOf('[', end - 1);
-        if (open !== -1) {
+    let labelSeen = false;
+    // A label can precede or follow a decorator. Peel each recognized
+    // modifier once, strictly decreasing the cursor; a label is unique.
+    while (end > 0) {
+        if (source[end - 1] === ')') {
+            let open = end - 2;
+            while (open >= 0 && source[open] !== '(' && source[open] !== ')') open--;
+            if (open < 0 || source[open] !== '(') break;
+            end = open;
+        } else if (!labelSeen && source[end - 1] === ']') {
+            const open = source.lastIndexOf('[', end - 1);
+            if (open === -1) break;
             const before = source.slice(0, open).trimEnd();
-            if (/(?:^|[\s)])label$/.test(before)) end = before.slice(0, -5).trimEnd().length;
+            if (!/(?:^|[\s)])label$/.test(before)) break;
+            end = before.length - 5;
+            labelSeen = true;
+        } else {
+            break;
         }
-    }
-    while (source[end - 1] === ')') {
-        let open = end - 2;
-        while (open >= 0 && source[open] !== '(' && source[open] !== ')') open--;
-        if (open < 0 || source[open] !== '(') break;
-        end = open;
         while (end > 0 && /\s/.test(source[end - 1])) end--;
     }
     let start = end;
