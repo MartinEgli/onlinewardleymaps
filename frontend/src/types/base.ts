@@ -260,7 +260,10 @@ export type ElementPaint =
     | {kind: 'component'; name: string; fill?: string; stroke?: string}
     | {kind: 'link'; start: string; end: string; stroke: string};
 
+export type ComponentPresentationSymbol = {name: string; symbol: 'data' | 'knowledge'};
+
 export interface MapPresentationStyle {
+    componentSymbols?: ComponentPresentationSymbol[];
     elementPaint?: ElementPaint[];
     style: string;
     annotations: MapAnnotationsPosition;

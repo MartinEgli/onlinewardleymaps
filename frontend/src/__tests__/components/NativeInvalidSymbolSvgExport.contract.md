@@ -1,0 +1,9 @@
+# Synthetic native SVG refusal acceptance
+
+Regression: an invalid symbol directive must not export an unmarked partial map. This contract exercises the SVG action boundary, not just parser behavior.
+
+Scope: standalone explicit invalid symbol directive (existing diagnostic `Invalid symbol directive on source line 5:`). Refuse SVG download/Blob creation and present an accessible user-visible refusal identifying symbol and physical line. Keep source text; correction must re-enable the normal SVG action. Valid unmarked and marked maps stay on unchanged export path; an unrelated coordinate diagnostic preserves the prior SVG behavior; no broad unrelated-parser-error policy, no new grammar, no export roundtrip claim.
+
+The JSDOM integration invokes real MapEnvironment, useMapParsing/Converter, UnifiedConverter, state and UndoRedoProvider; real NewHeader Import/Export → Download as SVG and actual download handler. Mocks: editor input and error-row display, MapLayout shell forwarding unchanged props, deterministic simple MapView SVG geometry (NOT actual browser renderer), no remote persistence, no update dialog, deterministic English translation, HTMLCanvas PNG deliberately outside scope, URL/download/alert test doubles. Valid test controls observe actual Blob XML, SVG geometry and symbol metadata projected by the synthetic canvas. Real browser rendering and pixel fidelity are outside this fixture. Actual invalid PNG was not tested; separate downloadMap() calls same lookup but its own rendering/export callback, this fixture is SVG-only and does not claim invalid PNG behavior. No browser actions, real maps, installs, CI or network.
+
+Existing tests and goldens remain unchanged. This fixture exercises synthetic SVG export only and does not perform actual filesystem or browser downloads.

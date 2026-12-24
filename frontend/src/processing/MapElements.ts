@@ -1,5 +1,5 @@
 import {NativeReferenceIndex} from '../conversion/NativeReferenceValidation';
-import type {ElementPaint} from '../types/base';
+import type {ComponentPresentationSymbol, ElementPaint} from '../types/base';
 import {EvolvedElementData, PipelineData, UnifiedComponent, UnifiedWardleyMap, createUnifiedComponent} from '../types/unified';
 import {getPipelineChildComponents} from '../types/unified/map';
 import {PSTElement} from '../types/map/pst';
@@ -7,6 +7,7 @@ import {extractPSTElementsFromAttitudes} from '../utils/pstElementUtils';
 
 export class MapElements {
     readonly elementPaint: readonly ElementPaint[];
+    readonly componentSymbols: ReadonlyMap<string, ComponentPresentationSymbol['symbol']>;
     private readonly nativeReferences: NativeReferenceIndex;
     private allComponents: UnifiedComponent[];
     private pipelineChildComponents: UnifiedComponent[];
@@ -16,6 +17,7 @@ export class MapElements {
 
     constructor(map: UnifiedWardleyMap) {
         this.elementPaint = map.presentation?.elementPaint ?? [];
+        this.componentSymbols = new Map((map.presentation?.componentSymbols ?? []).map(({name, symbol}) => [name, symbol]));
         this.allComponents = [...map.components, ...map.anchors, ...map.submaps, ...map.markets, ...map.ecosystems];
         this.pipelineChildComponents = getPipelineChildComponents(map);
         this.nativeReferences = new NativeReferenceIndex(this.allComponents, this.pipelineChildComponents);

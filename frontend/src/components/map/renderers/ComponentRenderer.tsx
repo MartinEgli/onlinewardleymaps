@@ -101,6 +101,11 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = React.memo(({
 
     return (
         <g id="component-content">
+            {mapStyleDefs.className === 'plain' && mapElements.componentSymbols.size > 0 && (
+                <desc aria-label="Standard symbol legend">
+                    {Array.from(new Set(mapElements.componentSymbols.values())).map(symbol => symbol === 'data' ? 'Data: dark component' : 'Knowledge: grey component').join('; ')}
+                </desc>
+            )}
             {/* CSS animations for method application highlighting */}
             <defs>
                 <style>
@@ -278,6 +283,7 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = React.memo(({
                                     {el.type === 'component' && !el.pipeline && (
                                         <ComponentSymbol
                                             id={`element_circle_${el.id}`}
+                                            standardSymbol={mapStyleDefs.className === 'plain' ? mapElements.componentSymbols.get(el.name) : undefined}
                                             styles={symbolStyle}
                                             component={el}
                                             onClick={(e: MouseEvent<SVGElement>) =>

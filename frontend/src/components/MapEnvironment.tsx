@@ -625,6 +625,11 @@ const MapEnvironmentWithUndoRedo: FunctionComponent<MapEnvironmentWithUndoRedoPr
     }
 
     function downloadMapAsSVG() {
+        const invalidSymbols = parsedMapData.errors.filter(error => /^Invalid symbol directive on source line \d+:/.test(error.name));
+        if (invalidSymbols.length > 0) {
+            alert(`Failed to export SVG: ${invalidSymbols.map(error => error.name).join('\n')}`);
+            return;
+        }
         waitForSVGElement()
             .then(reactSvgElement => {
                 // For ReactSVGPanZoom, we need to extract the actual map content
