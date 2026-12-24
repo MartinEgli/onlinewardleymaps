@@ -235,8 +235,16 @@ export class MapElements {
                 label: label,
                 override: evolvedData.override || component.override,
                 line: evolvedData.line || component.line,
-                // Always preserve component decorators unless evolvedData has explicit decorators
-                decorators: component.decorators,
+                // Future sourcing is an explicit override; omission inherits current sourcing.
+                // Keep unrelated current decorators unchanged.
+                decorators: evolvedData.decorators?.buy || evolvedData.decorators?.build || evolvedData.decorators?.outsource
+                    ? {
+                        ...component.decorators,
+                        buy: Boolean(evolvedData.decorators.buy),
+                        build: Boolean(evolvedData.decorators.build),
+                        outsource: Boolean(evolvedData.decorators.outsource),
+                    }
+                    : component.decorators,
                 increaseLabelSpacing: increaseLabelSpacing,
             });
         });
