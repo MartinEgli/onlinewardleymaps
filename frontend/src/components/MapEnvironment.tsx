@@ -47,6 +47,7 @@ interface MapEnvironmentWithUndoRedoProps extends MapEnvironmentProps {
     currentIteration: number;
     setCurrentIteration: React.Dispatch<React.SetStateAction<number>>;
     unifiedMapState: any; // Pass the unified state from parent
+    editGeneration: React.MutableRefObject<number>;
 }
 
 const LAST_SEEN_VERSION_STORAGE_KEY = 'onlinewardleymaps_lastSeenVersion';
@@ -89,6 +90,7 @@ const MapEnvironmentWithUndoRedo: FunctionComponent<MapEnvironmentWithUndoRedoPr
     currentIteration,
     setCurrentIteration,
     unifiedMapState,
+    editGeneration,
 }) => {
     const featureSwitches = useFeatureSwitches();
     const mapRef = useRef<HTMLElement | null>(null);
@@ -263,6 +265,9 @@ const MapEnvironmentWithUndoRedo: FunctionComponent<MapEnvironmentWithUndoRedoPr
         description?: string,
         groupId?: string,
     ) => {
+        // Invalidate pending persistence responses at the mutation boundary,
+        // before React schedules the editor state update.
+        editGeneration.current += 1;
         // Record the change in history (if not an undo/redo operation)
         if (!undoRedoContext.isUndoRedoOperation) {
             undoRedoContext.recordChange(newText, actionType || 'editor-text', description || 'Map text changed', groupId);
@@ -309,6 +314,7 @@ const MapEnvironmentWithUndoRedo: FunctionComponent<MapEnvironmentWithUndoRedoPr
     // Map persistence hook
     const mapPersistence = useMapPersistence({
         currentId,
+        currentUrl,
         setCurrentId,
         mapPersistenceStrategy,
         setMapPersistenceStrategy,
@@ -323,7 +329,25 @@ const MapEnvironmentWithUndoRedo: FunctionComponent<MapEnvironmentWithUndoRedoPr
         setCurrentIteration,
         mapText: legacyState.mapText,
         mutateMapText,
+        editGeneration,
     });
+
+    // Iteration UI calls may enqueue React state in the same batch as a
+    // remote callback. Track their intent before calling the real setters;
+    // persistence's internal setter calls remain unwrapped.
+    const updateEditorIterations: React.Dispatch<React.SetStateAction<MapIteration[]>> = useCallback(action => {
+        editGeneration.current += 1;
+        setMapIterations(action);
+        setSaveOutstanding(true);
+    }, [editGeneration, setMapIterations, setSaveOutstanding]);
+    const selectEditorIteration: React.Dispatch<React.SetStateAction<number>> = useCallback(action => {
+        editGeneration.current += 1;
+        setCurrentIteration(action);
+    }, [editGeneration, setCurrentIteration]);
+    const showEditorIteration: React.Dispatch<React.SetStateAction<string>> = useCallback(action => {
+        editGeneration.current += 1;
+        legacyState.mutateMapText(action);
+    }, [editGeneration, legacyState.mutateMapText]);
 
     // Map parsing hook
     const {parsedMapData, getMapStyleDefs} = useMapParsing({
@@ -390,9 +414,13 @@ const MapEnvironmentWithUndoRedo: FunctionComponent<MapEnvironmentWithUndoRedoPr
         mapActions.setMapStyleDefs(getMapStyleDefs(mapStyle));
     }, [mapStyle, getMapStyleDefs, mapActions]);
 
+    // A persistence completion causes an internal render; it is not a new
+    // navigation intent. Keep the effect tied to actual load/selection inputs.
+    const remoteLoad = useRef(mapPersistence.loadFromRemoteStorage);
+    remoteLoad.current = mapPersistence.loadFromRemoteStorage;
     useEffect(() => {
-        if (shouldLoad) mapPersistence.loadFromRemoteStorage();
-    }, [shouldLoad, mapPersistence]);
+        if (shouldLoad) remoteLoad.current();
+    }, [shouldLoad, currentId, mapPersistenceStrategy]);
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
@@ -786,10 +814,10 @@ const MapEnvironmentWithUndoRedo: FunctionComponent<MapEnvironmentWithUndoRedoPr
                 downloadMapAsSVG={downloadMapAsSVG}
                 mapIterations={mapIterations}
                 currentIteration={currentIteration}
-                setMapIterations={setMapIterations}
-                setMapText={legacyState.mutateMapText}
+                setMapIterations={updateEditorIterations}
+                setMapText={showEditorIteration}
                 addIteration={mapPersistence.addIteration}
-                setCurrentIteration={setCurrentIteration}
+                setCurrentIteration={selectEditorIteration}
                 leftPanel={leftPanel}
                 rightPanel={rightPanel}
                 showUsage={mapState.showUsage}
@@ -843,10 +871,13 @@ const MapEnvironment: FunctionComponent<MapEnvironmentProps> = props => {
     const [saveOutstanding, setSaveOutstanding] = useState(false);
     const [mapIterations, setMapIterations] = useState<MapIteration[]>([]);
     const [currentIteration, setCurrentIteration] = useState(-1);
+    const editGeneration = useRef(0);
 
     // Base mutateMapText function that handles save state and iterations
     // This is what the UndoRedoProvider will call for undo/redo operations
     const baseMutateMapText = (newText: string) => {
+        // Undo/redo bypasses the inner editor's mutation function.
+        editGeneration.current += 1;
         // Update the map text directly using the actions
         mapActions.setMapText(newText);
 
@@ -883,6 +914,7 @@ const MapEnvironment: FunctionComponent<MapEnvironmentProps> = props => {
                 currentIteration={currentIteration}
                 setCurrentIteration={setCurrentIteration}
                 unifiedMapState={unifiedMapState}
+                editGeneration={editGeneration}
             />
         </UndoRedoProvider>
     );
