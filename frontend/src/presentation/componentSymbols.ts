@@ -7,21 +7,90 @@ interface Selector {
     row: number;
 }
 
-const selectorPattern = /^symbol\s+component\s+("(?:[^"\\\x00-\x1f]|\\["\\nrt[\]])*")(?:\s+(.*))?$/;
-
 function diagnostic(row: number, detail: string): MapParseError {
     return {line: row, name: 'Invalid symbol directive on source line ' + (row + 1) + ': ' + detail};
 }
 
-function isStandaloneDirective(text: string): boolean {
-    if (!/^symbol(?:\s|$)/.test(text)) return false;
-    // A quoted component selector is explicit syntax, even when its tail is malformed.
-    if (/^symbol\s+component\s+"/.test(text)) return true;
-    // A native dependency may have a historical name starting with "symbol".
-    // Quoted names are masked, and context is excluded when detecting an operator.
-    const unquoted = text.replace(/"(?:\\.|[^"\\])*"/g, ' ');
-    return !/(?:->|\+<>|\+>|\+<|\+')/.test(unquoted.split(';', 1)[0]);
+function isWhitespace(char: string): boolean {
+    return /\s/.test(char);
 }
+
+function isLineTerminator(char: string): boolean {
+    return char === '\n' || char === '\r' || char === '\u2028' || char === '\u2029';
+}
+
+function skipWhitespace(text: string, cursor: number): number {
+    while (cursor < text.length && isWhitespace(text[cursor])) cursor++;
+    return cursor;
+}
+
+// A quoted component selector is explicit syntax, even when its tail is malformed.
+function explicitQuoteStart(text: string): number {
+    const component = skipWhitespace(text, 'symbol'.length);
+    if (component === 'symbol'.length || !text.startsWith('component', component)) return -1;
+    const afterComponent = component + 'component'.length;
+    const quote = skipWhitespace(text, afterComponent);
+    return quote > afterComponent && text[quote] === '"' ? quote : -1;
+}
+
+function hasNativeOperator(text: string): boolean {
+    // Compute the next reachable closing quote in one backward pass.
+    // An incomplete span remains visible, while a later quote can still
+    // start a complete span as in the former global replacement.
+    const closing = new Int32Array(text.length + 1);
+    closing[text.length] = -1;
+    for (let cursor = text.length - 1; cursor >= 0; cursor--) {
+        const char = text[cursor];
+        if (char === '"') closing[cursor] = cursor;
+        else if (char === '\\') {
+            closing[cursor] = cursor + 1 < text.length && !isLineTerminator(text[cursor + 1])
+                ? closing[cursor + 2] : -1;
+        } else closing[cursor] = closing[cursor + 1];
+    }
+    for (let cursor = 0; cursor < text.length;) {
+        if (text[cursor] === '"' && closing[cursor + 1] >= 0) {
+            // Replacing the complete span with a space cannot create an operator.
+            cursor = closing[cursor + 1] + 1;
+            continue;
+        }
+        if (text[cursor] === ';') return false;
+        if (text.startsWith('->', cursor) || text.startsWith('+<>', cursor) ||
+            text.startsWith('+>', cursor) || text.startsWith('+<', cursor) ||
+            text.startsWith("+'", cursor)) return true;
+        cursor++;
+    }
+    return false;
+}
+
+function parseSelector(text: string, quote: number): {quotedName: string; tail?: string} | undefined {
+    if (quote < 0) return undefined;
+    let cursor = quote + 1;
+    while (cursor < text.length) {
+        const char = text[cursor];
+        if (char === '"') {
+            const quotedName = text.slice(quote, cursor + 1);
+            cursor++;
+            if (cursor === text.length) return {quotedName};
+            if (!isWhitespace(text[cursor])) return undefined;
+            cursor = skipWhitespace(text, cursor);
+            const tailStart = cursor;
+            for (; cursor < text.length; cursor++) {
+                if (isLineTerminator(text[cursor])) return undefined;
+            }
+            return {quotedName, tail: text.slice(tailStart)};
+        }
+        if (char === '\\') {
+            const escaped = text[cursor + 1];
+            if (escaped === undefined || !'"\\nrt[]'.includes(escaped)) return undefined;
+            cursor += 2;
+        } else {
+            if (char.charCodeAt(0) <= 0x1f) return undefined;
+            cursor++;
+        }
+    }
+    return undefined;
+}
+
 
 /** Preserve physical rows and let all unrelated native extraction strategies operate as before. */
 export function extractComponentSymbols(data: string): {mapText: string; selectors: Selector[]; errors: MapParseError[]} {
@@ -29,14 +98,16 @@ export function extractComponentSymbols(data: string): {mapText: string; selecto
     const errors: MapParseError[] = [];
     const lines = data.split('\n').map((line, row) => {
         const text = line.trim();
-        if (!isStandaloneDirective(text)) return line;
-        const match = text.match(selectorPattern);
+        if (!text.startsWith('symbol') || (text.length > 'symbol'.length && !isWhitespace(text['symbol'.length]))) return line;
+        const quote = explicitQuoteStart(text);
+        if (quote < 0 && hasNativeOperator(text)) return line;
+        const match = parseSelector(text, quote);
         if (!match) {
             errors.push(diagnostic(row, 'use symbol component "name" data|knowledge'));
             return '';
         }
-        const name = unescapeComponentNameFromMapText(match[1]);
-        const symbol = match[2] === 'data' || match[2] === 'knowledge' ? match[2] : undefined;
+        const name = unescapeComponentNameFromMapText(match.quotedName);
+        const symbol = match.tail === 'data' || match.tail === 'knowledge' ? match.tail : undefined;
         if (!symbol || !name) errors.push(diagnostic(row, 'use a non-empty quoted name and data or knowledge'));
         if (name) selectors.push({name, symbol, row});
         return '';
